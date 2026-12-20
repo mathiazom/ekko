@@ -112,8 +112,11 @@ The docs describe the **current state** of the system, organised by area. Not a 
 - Claude may commit **only after** the developer has seen the diff walkthrough and
   confirmed they understand it. `git commit` is configured to always ask for permission;
   that prompt is the confirmation.
-- Commit messages: imperative summary; body says what changed and **why** (this is where
-  history lives, since docs don't keep it).
+- Commit messages: [Conventional Commits](https://www.conventionalcommits.org/)
+  (`feat(android): …`, `fix: …`, `docs: …`, `chore: …`), imperative summary, one line.
+  Add a body only when the **why** isn't obvious from the diff — a changed decision, a
+  workaround — since docs don't keep history. A few lines at most; no body if it adds
+  little. No attribution lines (`Co-Authored-By` and the like).
 - Commits from the sandbox are unsigned. The developer's host pre-push hook re-signs them.
   Git author name/email in the sandbox must match the developer's.
 - Never push. The sandbox has no credentials; pushing happens on the host.
