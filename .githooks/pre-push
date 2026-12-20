@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Runs on the developer's computer before every push. Enable once per clone:
+#   git config core.hooksPath .githooks
+# Commits made in the Foldyard box are unsigned; this stops the push and prints the command
+# that re-signs them. Then it runs the same checks as CI.
+set -euo pipefail
+
+zero=0000000000000000000000000000000000000000
+unsigned=""
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # deleting a branch
+  if [ "$remote_sha" = "$zero" ]; then
+    range="$local_sha --not --remotes"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  # %G? is N for an unsigned commit.
+  # shellcheck disable=SC2086
+  unsigned+="$(git log --format='%G? %h %s' $range | sed -n 's/^N //p')"
+done
+
+if [ -n "$unsigned" ]; then
+  echo "Unsigned commits (made in the sandbox):" >&2
+  echo "$unsigned" | sed 's/^/  /' >&2
+  echo >&2
+  echo "Re-sign them, then push again:" >&2
+  echo "  git rebase --exec 'git commit --amend --no-edit -S' origin/main" >&2
+  exit 1
+fi
+
+cd "$(dirname "$0")/../android"
+./gradlew spotlessCheck lintDebug testDebugUnitTest
