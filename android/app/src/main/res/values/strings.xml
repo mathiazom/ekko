@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ekko</string>
-    <string name="main_tagline">postkasse, postkasse, postkasse</string>
+    <string name="main_play">spill av</string>
+    <string name="main_pause">pause</string>
+    <string name="main_seek_back">−30 s</string>
+    <string name="main_seek_forward">+30 s</string>
+    <string name="playback_skip_back">30 sekunder tilbake</string>
+    <string name="playback_skip_forward">30 sekunder frem</string>
 </resources>

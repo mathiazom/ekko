@@ -1,21 +1,41 @@
 package no.oterbust.ekko
 
+import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import no.oterbust.ekko.ui.main.MainScreen
+import no.oterbust.ekko.ui.main.MainViewModel
 import no.oterbust.ekko.ui.theme.EkkoTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val viewModel: MainViewModel by viewModels()
+
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) {
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             EkkoTheme {
-                MainScreen()
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                MainScreen(
+                    state = state,
+                    onPlayPause = viewModel::togglePlayPause,
+                    onSeekBack = viewModel::seekBack,
+                    onSeekForward = viewModel::seekForward
+                )
             }
         }
     }

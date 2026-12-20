@@ -5,6 +5,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val proxyProperties = listOf(
+    "http.proxyHost",
+    "http.proxyPort",
+    "https.proxyHost",
+    "https.proxyPort",
+    "http.nonProxyHosts"
+)
+
 android {
     namespace = "no.oterbust.ekko"
     compileSdk {
@@ -40,6 +48,19 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // Robolectric downloads Android jars from Maven when tests run. The forked
+                // test JVM doesn't inherit Gradle's proxy settings (the sandbox needs them).
+                proxyProperties.forEach { name ->
+                    System.getProperty(name)?.let { test.systemProperty(name, it) }
+                }
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
     }
@@ -54,9 +75,15 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.media3.test.utils)
+    testImplementation(libs.robolectric)
 }
