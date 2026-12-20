@@ -1,0 +1,129 @@
+# Product
+
+How ekko behaves and why. UI layout and visuals are in the prototype
+(`docs/design/prototype.html`) and in `ux.md`.
+
+## What it is
+
+A player for relistening to one podcast that has run since 2006, split across two feeds:
+the **RR era** (Radioresepsjonen) and the **Papaya era** (current, still publishing). Shown
+as one merged timeline. One user. The core use is "play from wherever I was", sometimes
+moving away when an episode feels too familiar or doesn't fit the mood. Play and forget.
+
+Episodes have **no titles**: they're identified by date, plus a short extra for specials
+(e.g. "live med publikum"). They have descriptions.
+
+### No titles shown; the running number is display only
+The UI shows date and `#number`. The number runs across both eras.
+- **Why:** that's how the developer thinks about the show.
+- **Assumes:** feeds keep their episode order; identity uses a stable ID, never the number
+  (see `architecture.md#stable-episode-id`).
+
+## Listening
+
+### A listen counts when the episode is finished
+Finished within a few seconds of the end. Each completed listen is an **event**; counts are
+derived.
+- **Why:** events merge cleanly across sync; a counter doesn't.
+- **Rejected:** a percentage threshold — the outros are short, so "finished" is clear.
+
+### Seeded history
+RR episodes start at 2 listens, most Papaya episodes at 1, unheard Papaya at 0.
+- **Why:** reflects the developer's real history closely enough for the lanes to work.
+
+### Positions expire after two weeks
+Each episode keeps its position, except positions older than two weeks are dropped. The
+current episode's position never expires.
+- **Why:** a half-heard episode from a month ago is effectively unheard; resuming deep in
+  it is confusing. Positions "fade away as they're forgotten".
+
+### Rewind on resume, graded by age
+Resuming rewinds a little after a short pause and more after days.
+- **Why:** restores context without making you hunt for it.
+
+### Continue only with a sleep timer
+Without a timer, when an episode ends the next one is queued **paused**. With a timer,
+playback continues until the timer ends.
+- **Why:** prevents hours of unattended playback; the timer is the explicit "keep going".
+
+## Lanes
+
+Three ways to play; not independent features. The active lane decides what plays next.
+
+### Kronologisk — the main pass
+Plays all episodes in order. Its position, the **chronological marker**, is the main
+bookmark.
+- **Why:** sequential play suits a show that references earlier episodes, and one pass
+  through everything is the simplest way to avoid repeats and maximise variety.
+
+### Uhørt — catch-up
+Plays never-heard episodes in order. Shows how many are left. New episodes only change the
+count; no notification or hint.
+- **Why:** catching up is an occasional choice, not something to be nagged about.
+
+### Uhørt runs out → back to Kronologisk (tentative)
+
+### Avstikker — "Prøv lykken"
+A detour: a weighted random start, then **sequential** play from there until you switch
+lane. A die rerolls the start.
+- Skips episodes heard in the last **6 months**. Excludes unheard episodes. May go back or
+  forward in time.
+- **Why:** sequential after a random start keeps context; sessions are rarely more than two
+  ~1-hour episodes. Unheard episodes belong to Uhørt.
+- **Rejected:** shuffling every episode — breaks the references between episodes.
+- **Open:** the exact weighting. Ideas: weight by time since last heard; generate several
+  candidates and keep the best.
+
+### No "Neste" button
+There's no skip-to-next-episode control.
+- **Why:** skipping in Kronologisk silently moves the main marker; repeated skipping is
+  really "find an episode", which the list does.
+- **Revisit if:** skipping is genuinely missed. Then: marker commits only after ~1 minute of
+  listening, skips recorded separately from listens, and an undo toast.
+
+### Playing from the list (tentative)
+Tapping an episode: if it's a lane's current episode, switch to that lane; if unheard, go to
+Uhørt from there; otherwise start an Avstikker from there. Never moves the marker.
+
+## Sleep timer
+
+Options: off, 20/40/60 min, a custom 1–240 minutes, end of this episode, end of the next.
+The custom value is remembered. Fades out at the end.
+
+## Media controls
+
+Notification and lock-screen controls via the platform media session. Title is the date,
+subtitle `#number · lane`. **Previous/next skip −30/+30 seconds**, including from headphones.
+No special headphone gestures.
+- **Why:** with sequential lanes, "next episode" from a headphone press would move the
+  marker by accident (see *No "Neste" button*).
+
+## Downloads
+
+### Keep N ready per lane
+Each lane keeps its next episodes downloaded; default 3, adjustable. Wifi-only by default.
+
+### Extra episodes for trips
+The download centre adds +5/+10/+20 from the **current lane** (tentative). Extras are
+deleted as they're heard.
+
+### When downloads need attention
+- Waiting for wifi with enough ahead: no hint on the main screen.
+- **Few left** (tentative rule: under ~2 hours ahead in the current lane): amber warning,
+  with an offer to download over mobile data.
+- **Failure not caused by connectivity** (storage full, server error): red. The only red
+  state.
+- **Why:** no wifi is normal and harmless until you're about to run out.
+
+## Sync status
+
+Shown only after sync has failed for an unexpectedly long time (a few days), with how long.
+Explains that nothing is lost.
+
+## Open questions
+
+- First launch: pairing, importing/seeding history, choosing where the marker starts.
+- Playback speed: not in v1 unless missed.
+- Which settings are user-visible (cooldown, wifi-only, storage limit).
+- Different artwork per era.
+- Accessibility: large text, TalkBack labels.

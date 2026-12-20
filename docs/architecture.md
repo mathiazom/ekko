@@ -1,0 +1,102 @@
+# Architecture
+
+The app follows Android's guide to app architecture. Only choices beyond that are recorded
+here. Fill in as slices land.
+
+## Platform
+
+### minSdk 35 (tentative)
+- **Why:** one user, on Android 17 (Galaxy S23+). A high minimum avoids compatibility code
+  and keeps the code close to modern Android.
+- **Revisit if:** the app needs to run on an older device.
+
+## Data
+
+### Room is the source of truth on the device
+Episodes, listen events, positions and lane state live in Room. Network results are written
+to Room; the UI only reads from Room.
+
+### Stable episode ID
+Every episode has an ID derived from its feed's own unique identifier, prefixed with the
+era. Listen events and positions reference this ID, never the running number.
+- **Why:** the number can shift if a feed removes or reorders episodes.
+- **Revisit if:** a feed changes its identifiers.
+
+## Episodes come from our server as JSON
+
+The server reads both feeds, normalises them and serves one JSON catalogue. The app never
+sees the original feeds. See `server.md#episode-catalogue`.
+- **Why:** normalisation (dates, number, era, specials, clean descriptions) lives in one
+  place; one networking stack and one auth for catalogue, images and sync.
+- **Rejected:** a merged RSS feed — moves format quirks into the app and has no place for
+  derived fields. Parsing the original feeds in the app — puts feed URLs in a public repo.
+- **Contract:** an example response with real data lives in the repo; server tests produce
+  it and app tests parse it.
+
+## Images come from the server
+The photo catalogue is served by the server and cached long on the device.
+- **Why:** the photos aren't ours to redistribute in a public repo; also lets the catalogue
+  change without an app release.
+
+## Development environment
+
+### Separate build directories for the sandbox
+Gradle in the Foldyard sandbox keeps everything it would write inside the repo under
+`android/.sandbox/` (build output, project cache, Kotlin session files), selected by `IS_SANDBOX=1`,
+which Foldyard sets only in the box. The Gradle user home is outside the mount, so it is
+separate already. Android Studio on the host uses the defaults.
+- **Why:** both work on the same mounted folder with different paths and JDKs.
+- **Where:** `android/build.gradle.kts` (build output); `scripts/box/install-android-toolchain.sh`
+  (project cache, Kotlin dir, JVM proxy, written to the box's `~/.gradle/gradle.properties`).
+
+### The Android SDK runs under x86_64 emulation in the sandbox
+Google ships `aapt2` and the other build-tools for x86_64 Linux only; the box is arm64. The
+box already runs x86_64 binaries through qemu, and the install script adds the amd64 libc
+they need. Builds in the box are slower than on the host.
+- **Why:** no arm64 build-tools exist; the alternative is building only on the host.
+- **Revisit if:** box builds are too slow to be useful (then the host builds and the box
+  only edits and runs unit tests), or Google ships arm64 Linux build-tools.
+
+### The emulator bridge (experiment)
+A host script watches `.devbridge/` (gitignored). Claude writes a request file (install the
+APK, screenshot, filtered logcat, UI tree dump); the script does it with `adb` on the host
+and writes the result back.
+- **Why:** the sandbox can't reach host services, and adb can't use the sandbox's proxy.
+  Files cross the boundary without opening the network.
+- **How:** `scripts/devbridge/host-bridge.sh` runs on the host and understands only six
+  verbs (install an APK from inside the repo, uninstall the app, launch, screenshot, logcat, ui-tree);
+  `scripts/devbridge/ask.sh` is the sandbox side. The sandbox is the untrusted side, so
+  arguments are validated and never reach a shell.
+- **Drop if:** it takes more than an hour or two to make reliable. Fallback: the developer
+  installs from Android Studio and shares logs or screenshots.
+
+## Tooling
+
+- Formatting and linting run automatically: after Claude's edits, in a pre-push hook, and in
+  CI. Setup-and-forget; style never appears in reviews.
+  - ktlint runs with the `android_studio` code style (100 columns, matches Android Studio's
+    own formatter), set in `.editorconfig`, not the default `ktlint_official`.
+    Composable functions are exempt from the camelCase naming rule there.
+- Dependencies are kept current with **Renovate** (app libraries, Gradle wrapper, the
+  PocketBase image).
+  - **Why:** the developer uses Dependabot elsewhere and wants to learn the differences.
+- Commits from the sandbox are unsigned; a pre-push hook on the host finds unsigned commits
+  and stops with the command to re-sign them.
+  - **Revisit if:** the stop gets annoying — the hook can re-sign automatically.
+
+### One JDK everywhere: 25, pinned by Gradle's daemon JVM criteria
+`android/gradle/gradle-daemon-jvm.properties` (written by `./gradlew updateDaemonJvm
+--jvm-version=25`) makes Gradle run on JDK 25 in the box, in Android Studio and on the
+command line; CI installs the same version.
+- **Why:** Studio's bundled JetBrains Runtime is 25, Gradle 9.9.4 supports up to 26, and 25
+  is an LTS release. A pinned version stops Studio and the command line disagreeing.
+- **Assumes:** AGP and Kotlin keep working on 25 (a clean build passes today).
+- **Revisit if:** a machine can't find a JDK 25 — no download resolver is configured, so it
+  must be installed locally; adding the `foojay-resolver-convention` plugin would fix that
+  at the cost of two more allowed hosts.
+
+### Kotlin is pinned to what Hilt's processor can read
+Hilt 2.61 reads Kotlin metadata only up to 2.4, so Kotlin stays on the newest 2.4.x
+until a Hilt release supports 2.5.
+- **Why:** with Kotlin 2.5.0 `hiltJavaCompileDebug` fails with a metadata-version error.
+- **Revisit if:** Hilt releases support for Kotlin 2.5 (Renovate will propose it).
