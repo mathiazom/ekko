@@ -57,18 +57,22 @@ they need. Builds in the box are slower than on the host.
 - **Revisit if:** box builds are too slow to be useful (then the host builds and the box
   only edits and runs unit tests), or Google ships arm64 Linux build-tools.
 
-### The emulator bridge (experiment)
+### The emulator bridge
 A host script watches `.devbridge/` (gitignored). Claude writes a request file (install the
 APK, screenshot, filtered logcat, UI tree dump); the script does it with `adb` on the host
 and writes the result back.
 - **Why:** the sandbox can't reach host services, and adb can't use the sandbox's proxy.
   Files cross the boundary without opening the network.
 - **How:** `scripts/devbridge/host-bridge.sh` runs on the host and understands only six
-  verbs (install an APK from inside the repo, uninstall the app, launch, screenshot, logcat, ui-tree);
-  `scripts/devbridge/ask.sh` is the sandbox side. The sandbox is the untrusted side, so
-  arguments are validated and never reach a shell.
-- **Drop if:** it takes more than an hour or two to make reliable. Fallback: the developer
-  installs from Android Studio and shares logs or screenshots.
+  verbs (install an APK from inside the repo, uninstall the app, launch, screenshot,
+  logcat, ui-tree); `scripts/devbridge/ask.sh` is the sandbox side. The sandbox is the
+  untrusted side, so arguments are validated and never reach a shell.
+- **Assumes:** adb targets the emulator. With a phone also connected, start the bridge with
+  `ANDROID_SERIAL` set, or the box could install and run its builds on the phone.
+- **Revisit if:** it needs frequent repair. Fallback: install from Android Studio and share
+  logs or screenshots.
+- Android Studio and the sandbox sign debug builds with different keys, so switching
+  between them needs the `uninstall` verb first.
 
 ## Tooling
 
