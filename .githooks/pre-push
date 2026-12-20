@@ -5,11 +5,13 @@
 # that re-signs them. Then it runs the same checks as CI.
 set -euo pipefail
 
-zero=0000000000000000000000000000000000000000
+# The all-zeros object id has 40 digits in a SHA-1 repo and 64 in a SHA-256 one (this one).
+is_zero() { [[ "$1" =~ ^0+$ ]]; }
+
 unsigned=""
 while read -r _ local_sha _ remote_sha; do
-  [ "$local_sha" = "$zero" ] && continue # deleting a branch
-  if [ "$remote_sha" = "$zero" ]; then
+  is_zero "$local_sha" && continue # deleting a branch
+  if is_zero "$remote_sha"; then
     range="$local_sha --not --remotes"
   else
     range="$remote_sha..$local_sha"
