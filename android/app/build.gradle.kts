@@ -15,12 +15,26 @@ android {
         applicationId = "no.oterbust.ekko"
         minSdk = 35
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // The release workflow sets these; local builds keep the defaults.
+        versionCode = System.getenv("EKKO_VERSION_CODE")?.toInt() ?: 1
+        versionName = System.getenv("EKKO_VERSION_NAME") ?: "0.1.0"
+    }
+
+    signingConfigs {
+        // Only present in the release workflow, which decodes the keystore from a secret.
+        System.getenv("EKKO_KEYSTORE_PATH")?.let { keystorePath ->
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("EKKO_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("EKKO_KEY_ALIAS")
+                keyPassword = System.getenv("EKKO_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }

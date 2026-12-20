@@ -88,6 +88,22 @@ and writes the result back.
   and stops with the command to re-sign them.
   - **Revisit if:** the stop gets annoying — the hook can re-sign automatically.
 
+### Releases are built by GitHub Actions from a version tag
+Pushing a tag like `v0.1.0` runs `.github/workflows/release.yml`: it builds a signed APK
+and attaches it to a GitHub Release. The version name is the tag without `v`; the version
+code is the workflow run number, so it always increases.
+- **Why:** the phone only updates the app in place if the signing key never changes, so the
+  key lives in GitHub secrets, not on a dev machine or in the sandbox.
+- **Assumes:** the app holds nothing private. Releases on a public repo are downloadable by
+  anyone.
+- **Revisit if:** the app embeds the server address or other private config (slice 2) —
+  then publish workflow artifacts instead, or inject the value from a secret.
+- **One-time setup, on the host:** create the key with `keytool -genkeypair -v -keystore
+  ekko-release.jks -alias ekko -keyalg RSA -keysize 4096 -validity 10000`, then add the
+  repository secrets `EKKO_KEYSTORE_BASE64` (`base64 -i ekko-release.jks`),
+  `EKKO_KEYSTORE_PASSWORD`, `EKKO_KEY_ALIAS` and `EKKO_KEY_PASSWORD`. Back the keystore up:
+  losing it means uninstalling the app before a new key can be used.
+
 ### One JDK everywhere: 25, pinned by Gradle's daemon JVM criteria
 `android/gradle/gradle-daemon-jvm.properties` (written by `./gradlew updateDaemonJvm
 --jvm-version=25`) makes Gradle run on JDK 25 in the box, in Android Studio and on the
