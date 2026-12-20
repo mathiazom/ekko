@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the developer's computer (not in the Foldyard box). Watches .devbridge/requests/
 # and runs a fixed set of adb actions for the sandbox. See
-# docs/architecture.md#the-emulator-bridge-experiment
+# docs/architecture.md#the-emulator-bridge
 #
 #   scripts/devbridge/host-bridge.sh        # leave running in a terminal
 #
@@ -20,8 +20,15 @@ mkdir -p "$bridge/requests" "$bridge/results"
 
 command -v adb >/dev/null || { echo "adb not found on PATH" >&2; exit 1; }
 
+# Input commands (taps, keys) must never reach a real phone: only an emulator is a valid target.
+serial="$(adb get-serialno 2>&1)"
+[[ "$serial" == emulator-* ]] || {
+  echo "adb target is '$serial', not an emulator. Start one, or set ANDROID_SERIAL to it." >&2
+  exit 1
+}
+
 run_request() {
-  local verb="$1" arg="$2" out="$3"
+  local verb="$1" arg="$2" out="$3" code rotation sub re x y size w h limit
   case "$verb" in
     install)
       # Only an APK inside this repo, by a plain relative path.
@@ -62,6 +69,59 @@ run_request() {
     ui-tree)
       adb shell uiautomator dump /sdcard/ekko-ui.xml >/dev/null 2>"$out/out.txt" \
         && adb exec-out cat /sdcard/ekko-ui.xml >"$out/out.txt" 2>&1
+      ;;
+    key)
+      # The name picks a fixed key code; the argument itself is never passed on.
+      case "$arg" in
+        media-play-pause) code=KEYCODE_MEDIA_PLAY_PAUSE ;;
+        media-next) code=KEYCODE_MEDIA_NEXT ;;
+        media-previous) code=KEYCODE_MEDIA_PREVIOUS ;;
+        home) code=KEYCODE_HOME ;;
+        back) code=KEYCODE_BACK ;;
+        wake) code=KEYCODE_WAKEUP ;;
+        sleep) code=KEYCODE_SLEEP ;;
+        *) echo "unknown key: $arg" >"$out/out.txt"; return 2 ;;
+      esac
+      adb shell input keyevent "$code" >"$out/out.txt" 2>&1
+      ;;
+    rotate)
+      # Turns auto-rotate off and pins the orientation, so the result is repeatable.
+      case "$arg" in
+        portrait) rotation=0 ;;
+        landscape) rotation=1 ;;
+        *) echo "unknown orientation: $arg" >"$out/out.txt"; return 2 ;;
+      esac
+      adb shell settings put system accelerometer_rotation 0 >"$out/out.txt" 2>&1 \
+        && adb shell settings put system user_rotation "$rotation" >>"$out/out.txt" 2>&1
+      ;;
+    shade)
+      case "$arg" in
+        open) sub=expand-notifications ;;
+        close) sub=collapse ;;
+        *) echo "unknown shade action: $arg" >"$out/out.txt"; return 2 ;;
+      esac
+      adb shell cmd statusbar "$sub" >"$out/out.txt" 2>&1
+      ;;
+    tap)
+      # "<x> <y>" in pixels, digits only and inside the screen (either orientation).
+      re='^([0-9]{1,4}) ([0-9]{1,4})$'
+      [[ "$arg" =~ $re ]] || { echo "bad coordinates, want: <x> <y>" >"$out/out.txt"; return 2; }
+      x=$((10#${BASH_REMATCH[1]}))
+      y=$((10#${BASH_REMATCH[2]}))
+      size="$(adb shell wm size 2>/dev/null | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | tail -1)"
+      [ -n "$size" ] || { echo "could not read the screen size" >"$out/out.txt"; return 2; }
+      w="${size%x*}"
+      h="${size#*x}"
+      limit=$((w > h ? w : h))
+      if [ "$x" -ge "$limit" ] || [ "$y" -ge "$limit" ]; then
+        echo "outside the screen ($size)" >"$out/out.txt"
+        return 2
+      fi
+      adb shell input tap "$x" "$y" >"$out/out.txt" 2>&1
+      ;;
+    media-state)
+      # Read-only: the platform's view of every media session (state, position, actions).
+      adb shell dumpsys media_session >"$out/out.txt" 2>&1
       ;;
     *)
       echo "unknown verb: $verb" >"$out/out.txt"

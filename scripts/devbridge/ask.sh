@@ -8,10 +8,15 @@
 #   scripts/devbridge/ask.sh screenshot      # prints the PNG path
 #   scripts/devbridge/ask.sh logcat [lines]
 #   scripts/devbridge/ask.sh ui-tree
+#   scripts/devbridge/ask.sh key <media-play-pause|media-next|media-previous|home|back|wake|sleep>
+#   scripts/devbridge/ask.sh rotate <portrait|landscape>
+#   scripts/devbridge/ask.sh shade <open|close>
+#   scripts/devbridge/ask.sh tap <x> <y>     # pixels; find them in the ui-tree bounds
+#   scripts/devbridge/ask.sh media-state     # the platform's view of media sessions
 set -eu
 
-verb="${1:?usage: ask.sh <install|uninstall|launch|screenshot|logcat|ui-tree> [argument]}"
-arg="${2:-}"
+verb="${1:?usage: ask.sh <verb> [argument]; see the header for the verbs}"
+arg="${*:2}"
 bridge="$(cd "$(dirname "$0")/../.." && pwd)/.devbridge"
 id="$(date +%s)-$$"
 timeout="${DEVBRIDGE_TIMEOUT:-90}"

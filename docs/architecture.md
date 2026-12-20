@@ -72,22 +72,24 @@ they need. Builds in the box are slower than on the host.
 
 ### The emulator bridge
 A host script watches `.devbridge/` (gitignored). Claude writes a request file (install the
-APK, screenshot, filtered logcat, UI tree dump); the script does it with `adb` on the host
+APK, press a key, screenshot, filtered logcat, ...); the script does it with `adb` on the host
 and writes the result back.
 - **Why:** the sandbox can't reach host services, and adb can't use the sandbox's proxy.
   Files cross the boundary without opening the network.
-- **How:** `scripts/devbridge/host-bridge.sh` runs on the host and understands only six
-  verbs (install an APK from inside the repo, uninstall the app, launch, screenshot,
-  logcat, ui-tree); `scripts/devbridge/ask.sh` is the sandbox side. The sandbox is the
-  untrusted side, so arguments are validated and never reach a shell.
-- **Assumes:** adb targets the emulator. With a phone also connected, start the bridge with
-  `ANDROID_SERIAL` set, or the box could install and run its builds on the phone.
-- **Revisit if:** it needs frequent repair. Fallback: install from Android Studio and share
-  logs or screenshots.
+- **How:** `scripts/devbridge/host-bridge.sh` runs on the host and understands a fixed set of
+  verbs; `scripts/devbridge/ask.sh` is the sandbox side. The verbs are install (an APK from
+  inside the repo), uninstall, launch, screenshot, logcat, ui-tree, `key` (a fixed list of
+  names), `rotate`, `shade`, `tap` (digits, inside the screen) and `media-state` (read-only
+  `dumpsys media_session`). The sandbox is the untrusted side, so arguments are validated
+  and never reach a shell.
+- **Assumes:** adb targets an emulator. The script refuses to start otherwise, because taps
+  and key presses must never reach a real phone. With a phone also connected, start the
+  bridge with `ANDROID_SERIAL` set to the emulator.
+- **Revisit if:** it needs frequent repair (fallback: install from Android Studio and share
+  logs or screenshots), or the verbs keep growing: interaction that is worth repeating
+  belongs in instrumented tests (UI Automator, run through one `instrument` verb).
 - Android Studio and the sandbox sign debug builds with different keys, so switching
   between them needs the `uninstall` verb first.
-- It can't tap, rotate or send key events, so interactive checks (rotation, media keys, the
-  notification shade) are done by hand.
 
 ### Robolectric tests get the sandbox's proxy settings
 `app/build.gradle.kts` forwards Gradle's `http(s).proxy*` system properties to the test JVM.
