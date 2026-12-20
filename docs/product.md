@@ -94,7 +94,7 @@ The custom value is remembered. Fades out at the end.
 
 Notification and lock-screen controls via the platform media session. Title is the date,
 subtitle `#number · lane`. **Previous/next skip −30/+30 seconds**, including from headphones.
-No special headphone gestures.
+The notification shows skip-30 buttons for the same actions. No special headphone gestures.
 - **Why:** with sequential lanes, "next episode" from a headphone press would move the
   marker by accident (see *No "Neste" button*).
 

@@ -38,6 +38,19 @@ The photo catalogue is served by the server and cached long on the device.
 - **Why:** the photos aren't ours to redistribute in a public repo; also lets the catalogue
   change without an app release.
 
+## Playback
+
+### Previous/next are ±30 s on the session's player
+`SkipAsSeekPlayer`, a `ForwardingPlayer`, wraps the ExoPlayer that the `MediaSession` holds.
+It turns previous/next into seek back/forward and reports them as always available. The
+notification also shows skip-30 buttons, set as media button preferences.
+- **Why:** headphones, the notification and the system are separate controllers of the
+  session, and their commands only reach the session's player. With a one-item playlist
+  ExoPlayer reports no previous/next, and controllers then hide the buttons or ignore the keys.
+- **Rejected:** handling it in the app's controller — it only sees the app's own commands.
+- **Revisit if:** a Media3 release changes `ForwardingPlayer` or the button-preference APIs;
+  both are `@UnstableApi`, so a Renovate bump would fail to compile.
+
 ## Development environment
 
 ### Separate build directories for the sandbox
@@ -73,6 +86,15 @@ and writes the result back.
   logs or screenshots.
 - Android Studio and the sandbox sign debug builds with different keys, so switching
   between them needs the `uninstall` verb first.
+- It can't tap, rotate or send key events, so interactive checks (rotation, media keys, the
+  notification shade) are done by hand.
+
+### Robolectric tests get the sandbox's proxy settings
+`app/build.gradle.kts` forwards Gradle's `http(s).proxy*` system properties to the test JVM.
+- **Why:** Robolectric downloads Android jars when tests run, and the forked test JVM doesn't
+  inherit Gradle's proxy settings. Media3's `Player.Commands` needs real Android classes,
+  so plain JVM tests can't cover it.
+- **Revisit if:** the box gets Robolectric's offline mode with pre-fetched jars.
 
 ## Tooling
 
