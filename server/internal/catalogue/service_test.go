@@ -87,3 +87,31 @@ func TestServiceErrorsDoNotLeakFeedURLs(t *testing.T) {
 		t.Errorf("error leaks the secret: %v", err)
 	}
 }
+
+func TestCheckFeedURL(t *testing.T) {
+	cases := []struct {
+		name, address string
+		ok            bool
+	}{
+		{"https", "https://feeds.example.test/rr.rss", true},
+		{"file, for saved feeds", "file:///data/rr.rss", true},
+		{"no scheme", "feeds.example.test/rr.rss", false},
+		{"unsupported scheme", "ftp://feeds.example.test/rr.rss", false},
+		{"no host", "https:///rr.rss", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := CheckFeedURL(c.address)
+			if (err == nil) != c.ok {
+				t.Fatalf("CheckFeedURL(%q) = %v, want ok = %v", c.address, err, c.ok)
+			}
+		})
+	}
+}
+
+func TestCheckFeedURLNeverRepeatsTheAddress(t *testing.T) {
+	err := CheckFeedURL(" https://feeds.example.test/rr.rss?secret=hunter2")
+	if err == nil || strings.Contains(err.Error(), "hunter2") {
+		t.Fatalf("err = %v, want an error without the address", err)
+	}
+}

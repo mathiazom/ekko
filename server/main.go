@@ -38,15 +38,19 @@ func main() {
 // feedSources reads the private feed addresses from the environment (see docs/server.md).
 func feedSources() []catalogue.Source {
 	return []catalogue.Source{
-		{Era: catalogue.EraRR, URL: requiredEnv("EKKO_FEED_RR")},
-		{Era: catalogue.EraPapaya, URL: requiredEnv("EKKO_FEED_PAPAYA")},
+		{Era: catalogue.EraRR, URL: requiredFeedURL("EKKO_FEED_RR")},
+		{Era: catalogue.EraPapaya, URL: requiredFeedURL("EKKO_FEED_PAPAYA")},
 	}
 }
 
-func requiredEnv(name string) string {
+func requiredFeedURL(name string) string {
 	value := os.Getenv(name)
 	if value == "" {
 		log.Fatalf("%s is not set", name)
+	}
+	if err := catalogue.CheckFeedURL(value); err != nil {
+		// The value is not logged: it can hold a secret.
+		log.Fatalf("%s is not a usable feed address: %v", name, err)
 	}
 	return value
 }

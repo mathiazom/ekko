@@ -20,6 +20,25 @@ type Source struct {
 	URL string
 }
 
+// CheckFeedURL says why an address cannot be used as a feed, without repeating it: the address
+// can hold a secret, and url.Parse puts it in its own errors.
+func CheckFeedURL(address string) error {
+	parsed, err := url.Parse(address)
+	if err != nil {
+		return errors.New("not a valid URL")
+	}
+	switch parsed.Scheme {
+	case "http", "https":
+		if parsed.Host == "" {
+			return errors.New("no host")
+		}
+	case "file":
+	default:
+		return errors.New("the scheme must be http, https or file")
+	}
+	return nil
+}
+
 type snapshot struct {
 	body []byte
 	etag string
