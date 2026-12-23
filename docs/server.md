@@ -10,6 +10,22 @@ Lives in `server/` in this repo.
   fast. Extendable with custom routes.
 - **Rejected:** a hand-written backend — more to maintain for no gain at this scale.
 
+### PocketBase as a Go framework
+`server/` is our own Go program that embeds PocketBase and adds the catalogue route.
+- **Why:** the feed rules are the most intricate code on the server and need real unit tests;
+  Go is PocketBase's documented way to extend it.
+- **Rejected:** JavaScript hooks (`pb_hooks`) — no build step, but the rules would be awkward to
+  test.
+
+### Deployed with a quickstart script
+`server/quickstart.sh <dir>` writes a `docker-compose.yml` and a `.env` for a prebuilt image
+from ghcr.io (published by CI on a `server-v*` tag). It asks for the feed addresses and the
+name of the reverse proxy's Docker network, keeps existing values on re-runs and starts
+nothing. The container publishes no ports.
+- **Why:** setting it up on the homelab should be copy, run, `docker compose up`. The feed
+  addresses are the only private input, and `.env` is where they live.
+- **Assumes:** a reverse proxy already shares a Docker network with it.
+
 ### No secrets or addresses in the repo
 Feed URLs, the server's public address and admin credentials live in server config and
 local, uncommitted files.
@@ -22,12 +38,34 @@ token refresh).
 
 ## Episode catalogue
 
-A custom endpoint fetches both feeds, normalises them and returns one JSON catalogue.
-**Episodes are not stored on the server.** The response may be cached in memory briefly and
-carries an ETag, so unchanged catalogues cost almost nothing. Requires the same auth as sync.
+A custom endpoint (`GET /api/catalogue`) fetches both feeds, normalises them and returns one
+JSON catalogue. **Episodes are not stored on the server.** The response is cached in memory
+for ten minutes (and the old one is served if the feeds fail) and carries an ETag, so
+unchanged catalogues cost almost nothing. The target is the same auth as sync; until slice 7
+the endpoint is open.
 - **Why not store episodes:** a stored copy needs its own sync job and can drift from the
   feeds; with one user, computing on request is cheap.
+- **Assumes:** until auth exists the server is reachable from the home network only. The
+  catalogue contains the feeds' audio URLs, and Papaya's carry a secret token.
 - **Revisit if:** fetching the feeds becomes slow or unreliable.
+
+### The server reads clean feeds; Papaya still needs rules
+The RR feed is ours, hosted separately, and was cleaned once: one title format, a `<guid>` per item
+(the audio file name), no duplicates. The server therefore rejects a feed item without a `<guid>`
+rather than guessing an identity. Papaya is a live feed we do not control, so the server still
+reads its titles: the air date comes from the title, the publication day (in Oslo time) is the
+fallback and wins when the title date is more than 14 days away (typos), and specials get their
+short extra from the title. The tests list the real-world cases.
+- **Why:** reading the feeds as published gave wrong dates and titles that are only a date and a
+  show name. Fixing RR at the source removed the RR-only rules from the code.
+- **Revisit if:** Papaya starts publishing clean titles, or RR changes again.
+
+### Compilation episodes are flagged, not dropped
+Papaya's weekly "best of" episodes are marked `compilation: true` in the catalogue and the app hides them. An episode is a compilation if its title says "best of", or if it has no date in the title and was published on a Friday (the regular episodes come out Monday to Wednesday).
+- **Why:** if you have heard the originals, the recap adds nothing. A flag keeps the episode for positions and listen events and lets the rule change without losing data.
+- **Rejected:** dropping them on the server — irreversible, and the running number would skip.
+- **Assumes:** the schedule above holds; the undated Friday titles are free text with no episode type to key on.
+- **Revisit if:** a Friday bonus episode is wrongly hidden.
 
 ## Sync (design, to be refined in slice 8)
 

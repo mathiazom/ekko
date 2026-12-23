@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:a10="http://www.w3.org/2005/Atom" version="2.0">
+	<channel xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+		<title>Eksempelfeed (RR-stil)</title>
+		<description>Syntetisk feed i samme format som den virkelige. Ingen ekte data.</description>
+		<item>
+			<title>17.12.2020 Radioresepsjonen</title>
+			<description>Eksempelbeskrivelse for den nyeste episoden. </description>
+			<guid isPermaLink="false">r-2020-12-17</guid>
+			<enclosure url="https://audio.example.test/rr/r-2020-12-17.mp3" type="audio/mpeg" length="1"/>
+			<pubDate>Thu, 17 Dec 2020 13:30:00 GMT</pubDate>
+			<itunes:duration>01:22:52</itunes:duration>
+		</item>
+		<item>
+			<title>Påskekoronaspesial</title>
+			<description>Spesialsending.
+
+
+Med  gjester.  </description>
+			<guid isPermaLink="false">r-2020-04-11</guid>
+			<enclosure url="https://audio.example.test/rr/r-2020-04-11.mp3" type="audio/mpeg" length="1"/>
+			<pubDate>Sat, 11 Apr 2020 14:00:00 GMT</pubDate>
+			<itunes:duration>00:45:10</itunes:duration>
+		</item>
+		<item>
+			<title>04.12.2015  Det beste fra Radioresepsjonen uke 49.</title>
+			<description>Det beste fra uka.</description>
+			<guid isPermaLink="false">r-2015-12-04</guid>
+			<enclosure url="https://audio.example.test/rr/r-2015-12-04.mp3?token=not-a-real-secret" type="audio/mpeg" length="1"/>
+			<pubDate>Mon, 07 Dec 2015 10:00:00 GMT</pubDate>
+			<itunes:duration>01:00:00</itunes:duration>
+		</item>
+		<item>
+			<title>09.12.2015 Radioresepsjonen</title>
+			<description>Eksempelbeskrivelse.</description>
+			<guid isPermaLink="false">r-2015-12-09</guid>
+			<enclosure url="https://audio.example.test/rr/r-2015-12-09.mp3" type="audio/mpeg" length="1"/>
+			<pubDate>Wed, 09 Dec 2015 15:00:00 GMT</pubDate>
+			<itunes:duration>01:19:08</itunes:duration>
+		</item>
+		<item>
+			<title>30.14.2012 Radioresepsjonen</title>
+			<description>Datoen i tittelen er ugyldig; publiseringsdatoen brukes.</description>
+			<guid isPermaLink="false">r-2012-10-23</guid>
+			<enclosure url="https://audio.example.test/rr/r-2012-10-23.mp3" type="audio/mpeg" length="1"/>
+			<pubDate>Tue, 23 Oct 2012 14:00:00 GMT</pubDate>
+			<itunes:duration>01:10:00</itunes:duration>
+		</item>
+		<item>
+			<title>10.10.2012 Radioresepsjonen - riktig versjon</title>
+			<description>Eksempelbeskrivelse.</description>
+			<guid isPermaLink="false">r-2012-10-10</guid>
+			<enclosure url="https://audio.example.test/rr/r-2012-10-10.mp3" type="audio/mpeg" length="1"/>
+			<pubDate>Wed, 10 Oct 2012 14:00:00 GMT</pubDate>
+			<itunes:duration>01:05:00</itunes:duration>
+		</item>
+		<item>
+			<title>19.03.2012 Radioresepsjonen</title>
+			<description>Første av to items med samme lydfil.</description>
+			<guid isPermaLink="false">r-2012-03-19</guid>
+			<enclosure url="https://audio.example.test/rr/r-2012-03-19.mp3" type="audio/mpeg" length="1"/>
+			<pubDate>Mon, 19 Mar 2012 14:00:00 GMT</pubDate>
+			<itunes:duration>01:00:01</itunes:duration>
+		</item>
+		<item>
+			<title>19.03.2012 Radioresepsjonen</title>
+			<description>Dublett.</description>
+			<guid isPermaLink="false">r-2012-03-19</guid>
+			<enclosure url="https://audio.example.test/rr/r-2012-03-19.mp3" type="audio/mpeg" length="1"/>
+			<pubDate>Mon, 19 Mar 2012 14:05:00 GMT</pubDate>
+			<itunes:duration>01:00:01</itunes:duration>
+		</item>
+	</channel>
+</rss>

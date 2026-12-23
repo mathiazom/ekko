@@ -277,7 +277,8 @@ extensions = ["anthropic.claude-code"]
 # The JDK and unzip are baked into the box image. The SDK and its arm64 workarounds are
 # installed once per fresh box by the script below.
 [box]
-packages = ["openjdk-25-jdk-headless", "unzip"]
+# golang-go only bootstraps: go.mod asks for a newer Go and the go command fetches it.
+packages = ["openjdk-25-jdk-headless", "unzip", "golang-go"]
 env = { ANDROID_HOME = "/opt/android-sdk" }
 
 [[box.tools]]

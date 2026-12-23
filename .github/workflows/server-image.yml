@@ -1,0 +1,27 @@
+name: Server image
+
+# Tag with server-v0.1.0 to publish ghcr.io/<owner>/ekko-server:0.1.0 and :latest.
+on:
+  push:
+    tags: ["server-v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log in to GitHub Container Registry
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Build and push
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ekko-server"
+          version="${GITHUB_REF_NAME#server-v}"
+          docker build -t "$image:$version" -t "$image:latest" server
+          docker push "$image:$version"
+          docker push "$image:latest"

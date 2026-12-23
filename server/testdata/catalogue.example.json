@@ -1,0 +1,108 @@
+{
+  "episodes": [
+    {
+      "id": "rr:r-2012-03-19",
+      "era": "rr",
+      "number": 1,
+      "airDate": "2012-03-19",
+      "description": "Første av to items med samme lydfil.",
+      "audioUrl": "https://audio.example.test/rr/r-2012-03-19.mp3",
+      "durationSeconds": 3601
+    },
+    {
+      "id": "rr:r-2012-10-10",
+      "era": "rr",
+      "number": 2,
+      "airDate": "2012-10-10",
+      "extra": "riktig versjon",
+      "description": "Eksempelbeskrivelse.",
+      "audioUrl": "https://audio.example.test/rr/r-2012-10-10.mp3",
+      "durationSeconds": 3900
+    },
+    {
+      "id": "rr:r-2012-10-23",
+      "era": "rr",
+      "number": 3,
+      "airDate": "2012-10-23",
+      "description": "Datoen i tittelen er ugyldig; publiseringsdatoen brukes.",
+      "audioUrl": "https://audio.example.test/rr/r-2012-10-23.mp3",
+      "durationSeconds": 4200
+    },
+    {
+      "id": "rr:r-2015-12-04",
+      "era": "rr",
+      "number": 4,
+      "airDate": "2015-12-04",
+      "extra": "Det beste fra Radioresepsjonen uke 49",
+      "description": "Det beste fra uka.",
+      "audioUrl": "https://audio.example.test/rr/r-2015-12-04.mp3?token=not-a-real-secret",
+      "durationSeconds": 3600
+    },
+    {
+      "id": "rr:r-2015-12-09",
+      "era": "rr",
+      "number": 5,
+      "airDate": "2015-12-09",
+      "description": "Eksempelbeskrivelse.",
+      "audioUrl": "https://audio.example.test/rr/r-2015-12-09.mp3",
+      "durationSeconds": 4748
+    },
+    {
+      "id": "rr:r-2020-04-11",
+      "era": "rr",
+      "number": 6,
+      "airDate": "2020-04-11",
+      "extra": "Påskekoronaspesial",
+      "description": "Spesialsending.\n\nMed gjester.",
+      "audioUrl": "https://audio.example.test/rr/r-2020-04-11.mp3",
+      "durationSeconds": 2710
+    },
+    {
+      "id": "rr:r-2020-12-17",
+      "era": "rr",
+      "number": 7,
+      "airDate": "2020-12-17",
+      "description": "Eksempelbeskrivelse for den nyeste episoden.",
+      "audioUrl": "https://audio.example.test/rr/r-2020-12-17.mp3",
+      "durationSeconds": 4972
+    },
+    {
+      "id": "papaya:9004",
+      "era": "papaya",
+      "number": 8,
+      "airDate": "2025-12-09",
+      "description": "Tidligere episode.",
+      "audioUrl": "https://audio.example.test/papaya/9004?token=not-a-real-secret",
+      "durationSeconds": 3600
+    },
+    {
+      "id": "papaya:9003",
+      "era": "papaya",
+      "number": 9,
+      "airDate": "2026-08-12",
+      "compilation": true,
+      "description": "",
+      "audioUrl": "https://audio.example.test/papaya/9003?token=not-a-real-secret",
+      "durationSeconds": 3492
+    },
+    {
+      "id": "papaya:9002",
+      "era": "papaya",
+      "number": 10,
+      "airDate": "2026-12-18",
+      "compilation": true,
+      "description": "Kort fredagsepisode. <3",
+      "audioUrl": "https://audio.example.test/papaya/9002?token=not-a-real-secret",
+      "durationSeconds": 1887
+    },
+    {
+      "id": "papaya:9001",
+      "era": "papaya",
+      "number": 11,
+      "airDate": "2026-12-22",
+      "description": "Eksempelbeskrivelse. Takk for mej og dej.",
+      "audioUrl": "https://audio.example.test/papaya/9001?token=not-a-real-secret",
+      "durationSeconds": 3779
+    }
+  ]
+}

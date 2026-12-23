@@ -20,3 +20,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug
         working-directory: android
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+        working-directory: server
+      - run: go vet ./... && go test ./...
+        working-directory: server
