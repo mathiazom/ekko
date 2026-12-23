@@ -1,9 +1,10 @@
 name: Server image
 
-# Tag with server-v0.1.0 to publish ghcr.io/<owner>/ekko-server:0.1.0 and :latest.
+# Publishes ghcr.io/<owner>/ekko-server:latest and :sha-<commit> when server code reaches main.
 on:
   push:
-    tags: ["server-v*"]
+    branches: [main]
+    paths: ["server/**", ".github/workflows/server-image.yml"]
 
 permissions:
   contents: read
@@ -14,6 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+      # Failing tests must not publish an image.
+      - run: go test ./...
+        working-directory: server
       - name: Log in to GitHub Container Registry
         run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
         env:
@@ -21,7 +28,6 @@ jobs:
       - name: Build and push
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ekko-server"
-          version="${GITHUB_REF_NAME#server-v}"
-          docker build -t "$image:$version" -t "$image:latest" server
-          docker push "$image:$version"
+          docker build -t "$image:sha-${GITHUB_SHA::7}" -t "$image:latest" server
+          docker push "$image:sha-${GITHUB_SHA::7}"
           docker push "$image:latest"

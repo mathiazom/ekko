@@ -19,12 +19,18 @@ Lives in `server/` in this repo.
 
 ### Deployed with a quickstart script
 `server/quickstart.sh <dir>` writes a `docker-compose.yml` and a `.env` for a prebuilt image
-from ghcr.io (published by CI on a `server-v*` tag). It asks for the feed addresses and the
-name of the reverse proxy's Docker network, keeps existing values on re-runs and starts
-nothing. The container publishes no ports.
+from ghcr.io (published by CI when server code reaches `main`). It asks for the feed
+addresses and the name of the reverse proxy's Docker network, keeps existing values on
+re-runs and starts nothing. The container publishes no ports.
 - **Why:** setting it up on the homelab should be copy, run, `docker compose up`. The feed
   addresses are the only private input, and `.env` is where they live.
 - **Assumes:** a reverse proxy already shares a Docker network with it.
+
+### The server image is published from main, not from tags
+CI builds `ghcr.io/<owner>/ekko-server` on every push to `main` that touches `server/`, tagged `latest` and `sha-<commit>`, after running the Go tests. The homelab updates by running `update.sh`.
+- **Why:** one user and one deployment, so a release step would only be one more thing to forget. `main` is already what the homelab runs, because `update.sh` fetches the quickstart from it.
+- **Rejected:** tagging releases (`server-v*`) — numbered versions only help when several consumers need to pick one.
+- **Assumes:** `main` stays green. Roll back by setting `EKKO_SERVER_IMAGE` in `.env` to an earlier `sha-…` tag.
 
 ### No secrets or addresses in the repo
 Feed URLs, the server's public address and admin credentials live in server config and
