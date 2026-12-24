@@ -41,12 +41,17 @@ class EpisodeDaoTest {
     @After
     fun closeDatabase() = database.close()
 
-    private fun episode(number: Int, description: String = "episode $number") = EpisodeEntity(
+    private fun episode(
+        number: Int,
+        description: String = "episode $number",
+        compilation: Boolean = false
+    ) = EpisodeEntity(
         id = "rr:e$number",
         era = "rr",
         number = number,
         airDate = LocalDate.of(2012, 3, 19).plusDays(number.toLong()),
         extra = null,
+        compilation = compilation,
         description = description,
         audioUrl = "https://audio.example.test/e$number.mp3",
         durationSeconds = 3600
@@ -79,6 +84,21 @@ class EpisodeDaoTest {
         dao.upsertAll(listOf(stored, episode(2)))
 
         assertEquals(stored, dao.observeCurrent().first())
+    }
+
+    @Test
+    fun `a compilation is stored but never the current episode`() = runBlocking {
+        dao.upsertAll(listOf(episode(1, compilation = true), episode(2)))
+
+        assertEquals(2, dao.count())
+        assertEquals("rr:e2", dao.observeCurrent().first()?.id)
+    }
+
+    @Test
+    fun `there is no current episode when only compilations are stored`() = runBlocking {
+        dao.upsertAll(listOf(episode(1, compilation = true)))
+
+        assertNull(dao.observeCurrent().first())
     }
 
     @Test

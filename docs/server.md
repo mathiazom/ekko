@@ -75,9 +75,9 @@ specials get their short extra from the title. The tests list the real-world cas
 
 ### Compilation episodes are flagged, not dropped
 Papaya's weekly "best of" episodes are marked `compilation: true` in the catalogue, and have
-no `extra`. The app is meant to hide them (not implemented yet). An episode is a compilation if
-its title says "best of", or if it has no date in the title and was published on a Friday
-(the regular episodes come out Monday to Wednesday).
+no `extra`. The app stores them, but every query that picks an episode to play skips them. An
+episode is a compilation if its title says "best of", or if it has no date in the title and was
+published on a Friday (the regular episodes come out Monday to Wednesday).
 - **Why:** if you have heard the originals, the recap adds nothing. A flag keeps the episode
   for positions and listen events and lets the rule change without losing data.
 - **Rejected:** dropping them on the server — irreversible, and the running number would skip.

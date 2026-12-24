@@ -11,8 +11,8 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   server serves the catalogue from both feeds and runs on the homelab; the app stores it in
   Room, refreshes through Retrofit and shows the first episode.
 - **Next:** slice 3. The main screen shows the first episode of the timeline until positions
-  and lanes exist (slices 3-4). Decide whether the app should read the catalogue's
-  `compilation` flag (hide those episodes) before or inside slice 3.
+  and lanes exist (slices 3-4). Every query that picks an episode must skip `compilation`
+  episodes; `observeCurrent` already does.
 - **Loose ends:** instrumented-test skeleton; the media session accepts any controller (the
   `ExportedService` lint warning; `ControllerInfo.isTrusted()` would restrict it); rotation,
   media keys and lock screen checked by hand only; CI caching speed not measured; no JDK

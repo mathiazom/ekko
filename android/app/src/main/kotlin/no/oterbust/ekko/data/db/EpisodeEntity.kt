@@ -14,6 +14,7 @@ data class EpisodeEntity(
     val number: Int,
     val airDate: LocalDate,
     val extra: String?,
+    val compilation: Boolean,
     val description: String,
     val audioUrl: String,
     val durationSeconds: Int

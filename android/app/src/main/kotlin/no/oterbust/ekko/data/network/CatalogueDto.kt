@@ -15,6 +15,7 @@ data class EpisodeDto(
     val number: Int,
     val airDate: String,
     val extra: String? = null,
+    val compilation: Boolean = false,
     val description: String,
     val audioUrl: String,
     val durationSeconds: Int

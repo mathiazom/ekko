@@ -47,6 +47,7 @@ private fun EpisodeDto.toEntity() = EpisodeEntity(
     number = number,
     airDate = LocalDate.parse(airDate),
     extra = extra,
+    compilation = compilation,
     description = description,
     audioUrl = audioUrl,
     durationSeconds = durationSeconds

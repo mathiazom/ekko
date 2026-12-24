@@ -2,6 +2,7 @@ package no.oterbust.ekko.data.network
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -32,6 +33,17 @@ class CatalogueContractTest {
 
         assertNull(episodes[0].extra)
         assertEquals("Påskekoronaspesial", episodes[5].extra)
+    }
+
+    @Test
+    fun `compilation defaults to false and is true for flagged episodes`() {
+        val episodes = parseExample().episodes
+
+        assertFalse(episodes[0].compilation)
+        assertEquals(
+            listOf("papaya:9003", "papaya:9002"),
+            episodes.filter { it.compilation }.map { it.id }
+        )
     }
 
     @Test
