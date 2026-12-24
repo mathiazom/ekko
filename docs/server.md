@@ -18,19 +18,26 @@ Lives in `server/` in this repo.
   test.
 
 ### Deployed with a quickstart script
-`server/quickstart.sh <dir>` writes a `docker-compose.yml` and a `.env` for a prebuilt image
-from ghcr.io (published by CI when server code reaches `main`). It asks for the feed
-addresses and the name of the reverse proxy's Docker network, keeps existing values on
-re-runs and starts nothing. The container publishes no ports.
-- **Why:** setting it up on the homelab should be copy, run, `docker compose up`. The feed
-  addresses are the only private input, and `.env` is where they live.
+`server/quickstart.sh <dir>` writes a `docker-compose.yml`, a `.env` and an `update.sh` for a
+prebuilt image from ghcr.io. It asks for the feed addresses and the name of the reverse proxy's
+Docker network, keeps existing values on re-runs and starts nothing. The container publishes no
+ports. `update.sh` fetches the newest quickstart from `main`, runs it, then pulls the image and
+restarts the container.
+- **Why:** setting it up on the homelab should be copy, run, `docker compose up`, and updating
+  should be one command. The feed addresses are the only private input, and `.env` is where
+  they live.
 - **Assumes:** a reverse proxy already shares a Docker network with it.
 
 ### The server image is published from main, not from tags
-CI builds `ghcr.io/<owner>/ekko-server` on every push to `main` that touches `server/`, tagged `latest` and `sha-<commit>`, after running the Go tests. The homelab updates by running `update.sh`.
-- **Why:** one user and one deployment, so a release step would only be one more thing to forget. `main` is already what the homelab runs, because `update.sh` fetches the quickstart from it.
-- **Rejected:** tagging releases (`server-v*`) — numbered versions only help when several consumers need to pick one.
-- **Assumes:** `main` stays green. Roll back by setting `EKKO_SERVER_IMAGE` in `.env` to an earlier `sha-…` tag.
+CI builds `ghcr.io/<owner>/ekko-server` on every push to `main` that touches `server/`, after
+running the Go tests. It is tagged `latest` and `sha-<commit>`.
+- **Why:** one user and one deployment, so a release step would only be one more thing to
+  forget. `main` is already what the homelab runs, because `update.sh` fetches the quickstart
+  from it.
+- **Rejected:** tagging releases (`server-v*`) — numbered versions only help when several
+  consumers need to pick one.
+- **Assumes:** `main` stays green. Roll back by setting `EKKO_SERVER_IMAGE` in `.env` to an
+  earlier `sha-…` tag.
 
 ### No secrets or addresses in the repo
 Feed URLs, the server's public address and admin credentials live in server config and
@@ -56,21 +63,26 @@ the endpoint is open.
 - **Revisit if:** fetching the feeds becomes slow or unreliable.
 
 ### The server reads clean feeds; Papaya still needs rules
-The RR feed is ours, hosted separately, and was cleaned once: one title format, a `<guid>` per item
-(the audio file name), no duplicates. The server therefore rejects a feed item without a `<guid>`
-rather than guessing an identity. Papaya is a live feed we do not control, so the server still
-reads its titles: the air date comes from the title, the publication day (in Oslo time) is the
-fallback and wins when the title date is more than 14 days away (typos), and specials get their
-short extra from the title. The tests list the real-world cases.
+The RR feed is ours, hosted separately, and was cleaned once: one title format, a `<guid>` per
+item (the audio file name), no duplicates. The server therefore rejects a feed item without a
+`<guid>` rather than guessing an identity. Papaya is a live feed we do not control, so the
+server still reads its titles: the air date comes from the title, the publication day (in Oslo
+time) is the fallback and wins when the title date is more than 14 days away (typos), and
+specials get their short extra from the title. The tests list the real-world cases.
 - **Why:** reading the feeds as published gave wrong dates and titles that are only a date and a
   show name. Fixing RR at the source removed the RR-only rules from the code.
 - **Revisit if:** Papaya starts publishing clean titles, or RR changes again.
 
 ### Compilation episodes are flagged, not dropped
-Papaya's weekly "best of" episodes are marked `compilation: true` in the catalogue and the app hides them. An episode is a compilation if its title says "best of", or if it has no date in the title and was published on a Friday (the regular episodes come out Monday to Wednesday).
-- **Why:** if you have heard the originals, the recap adds nothing. A flag keeps the episode for positions and listen events and lets the rule change without losing data.
+Papaya's weekly "best of" episodes are marked `compilation: true` in the catalogue, and have
+no `extra`. The app is meant to hide them (not implemented yet). An episode is a compilation if
+its title says "best of", or if it has no date in the title and was published on a Friday
+(the regular episodes come out Monday to Wednesday).
+- **Why:** if you have heard the originals, the recap adds nothing. A flag keeps the episode
+  for positions and listen events and lets the rule change without losing data.
 - **Rejected:** dropping them on the server — irreversible, and the running number would skip.
-- **Assumes:** the schedule above holds; the undated Friday titles are free text with no episode type to key on.
+- **Assumes:** the schedule above holds; the undated Friday titles are free text with no
+  episode type to key on.
 - **Revisit if:** a Friday bonus episode is wrongly hidden.
 
 ## Sync (design, to be refined in slice 8)

@@ -15,6 +15,8 @@ here. Fill in as slices land.
 ### Room is the source of truth on the device
 Episodes, listen events, positions and lane state live in Room. Network results are written
 to Room; the UI only reads from Room.
+The catalogue refresh upserts by stable ID and never deletes: an episode the server stops listing
+stays stored, because positions and listen events refer to it. A refresh is all-or-nothing.
 
 ### Stable episode ID
 Every episode has an ID derived from its feed's own unique identifier, prefixed with the
@@ -30,8 +32,8 @@ sees the original feeds. See `server.md#episode-catalogue`.
   place; one networking stack and one auth for catalogue, images and sync.
 - **Rejected:** a merged RSS feed — moves format quirks into the app and has no place for
   derived fields. Parsing the original feeds in the app — puts feed URLs in a public repo.
-- **Contract:** an example response with real data lives in the repo; server tests produce
-  it and app tests parse it.
+- **Contract:** a synthetic example response lives in the repo
+  (`server/testdata/catalogue.example.json`); server tests produce it and app tests parse it.
 
 ### The server address is entered in the app
 The address is stored in DataStore, never compiled in. Debug builds take a development
