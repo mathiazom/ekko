@@ -87,7 +87,29 @@ published on a Friday (the regular episodes come out Monday to Wednesday).
 
 ## Sync (design, to be refined in slice 8)
 
+The starting point is Android's
+[offline-first guide](https://developer.android.com/topic/architecture/data-layer/offline-first):
+write to Room first, send when there is a network, run it as background work.
+
 - Listen events are appended; never edited.
-- Positions: last write wins.
+- Positions: last write wins, judged by when the device wrote it, not when it arrived. The
+  server discards a write older than what it has.
 - Incremental pulls with a server version cursor.
 - Runs as background work on the device, periodically and after changes.
+
+### Drift that sync must handle
+The phone can be offline for weeks, and the app and server are updated separately. Slice 8
+chooses how to handle each case, checks current guidance first and covers each with a test.
+
+- A write is sent twice because the reply was lost: it must not count twice.
+- A position written long ago arrives late: it must not replace a newer one.
+- A position cleared on finish: an older copy, on the server or another install, must not
+  bring it back.
+- The device clock is wrong: timestamp-based "last write wins" then picks the wrong one.
+- Data written before sync existed, or before an app update, is still unsent: it must all
+  reach the server.
+- An older app talks to a newer server: a rejected write stays on the phone, and server
+  changes stay backward compatible.
+- An app update adds a field: records pulled earlier don't have it locally.
+- The server is restored from a backup, so its cursor goes backwards.
+- A reinstalled app is empty: it pulls, and its emptiness never overwrites server data.

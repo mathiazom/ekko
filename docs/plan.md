@@ -56,6 +56,7 @@ Single user, sign-up closed, pairing; collections for events, positions and stat
 
 ## 8. Sync
 Push events, last-write-wins positions, version cursor, retries; sync-problem hint.
+Design against `server.md#drift-that-sync-must-handle`.
 - **Developer writes:** the sync worker and conflict rules (tests provided).
 
 ## 9. Episode list and download centre
