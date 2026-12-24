@@ -34,7 +34,8 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     onPlayPause = viewModel::togglePlayPause,
                     onSeekBack = viewModel::seekBack,
-                    onSeekForward = viewModel::seekForward
+                    onSeekForward = viewModel::seekForward,
+                    onSaveAddress = viewModel::saveAddress
                 )
             }
         }

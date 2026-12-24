@@ -1,9 +1,26 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room)
+    alias(libs.plugins.kotlin.serialization)
 }
+
+// The address of a development server for debug builds, from the uncommitted local.properties:
+//   ekko.serverAddress=http://10.0.2.2:8090
+// Release builds start with none; the app asks for it. See
+// docs/architecture.md#the-server-address-is-entered-in-the-app
+val debugServerAddress = providers.fileContents(
+    rootProject.layout.projectDirectory.file("local.properties")
+)
+    .asText
+    .orElse("")
+    .map { text ->
+        Properties().apply { load(text.reader()) }.getProperty("ekko.serverAddress", "")
+    }
 
 val proxyProperties = listOf(
     "http.proxyHost",
@@ -41,7 +58,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "DEFAULT_SERVER_ADDRESS", "\"${debugServerAddress.get()}\"")
+        }
         release {
+            buildConfigField("String", "DEFAULT_SERVER_ADDRESS", "\"\"")
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -63,7 +84,12 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
@@ -83,7 +109,20 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+
     testImplementation(libs.junit)
     testImplementation(libs.androidx.media3.test.utils)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 }

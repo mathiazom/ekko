@@ -5,6 +5,13 @@
     <string name="main_pause">pause</string>
     <string name="main_seek_back">−30 s</string>
     <string name="main_seek_forward">+30 s</string>
+    <string name="main_loading">Henter episoder …</string>
+    <string name="main_load_failed">Kunne ikke hente episoder</string>
+    <string name="main_server_address">Serveradresse</string>
+    <string name="main_save_and_retry">Lagre og prøv igjen</string>
+    <string name="main_episode_meta">#%1$d · %2$s</string>
+    <string name="era_rr">RR</string>
+    <string name="era_papaya">Papaya</string>
     <string name="playback_skip_back">30 sekunder tilbake</string>
     <string name="playback_skip_forward">30 sekunder frem</string>
 </resources>

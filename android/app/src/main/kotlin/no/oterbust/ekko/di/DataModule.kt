@@ -1,0 +1,48 @@
+package no.oterbust.ekko.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import no.oterbust.ekko.data.db.EkkoDatabase
+import no.oterbust.ekko.data.db.EpisodeDao
+import okhttp3.Cache
+import okhttp3.OkHttpClient
+
+private const val HTTP_CACHE_BYTES = 20L * 1024 * 1024
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+    @Provides
+    @Singleton
+    fun database(@ApplicationContext context: Context): EkkoDatabase =
+        Room.databaseBuilder<EkkoDatabase>(context, "ekko.db")
+            .setDriver(AndroidSQLiteDriver())
+            .build()
+
+    @Provides
+    fun episodeDao(database: EkkoDatabase): EpisodeDao = database.episodeDao()
+
+    @Provides
+    @Singleton
+    fun settingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
+
+    // The cache lets OkHttp revalidate the catalogue with its ETag: an unchanged catalogue
+    // comes back as a 304 and is served from disk (docs/server.md#episode-catalogue).
+    @Provides
+    @Singleton
+    fun okHttpClient(@ApplicationContext context: Context): OkHttpClient = OkHttpClient.Builder()
+        .cache(Cache(context.cacheDir.resolve("http"), HTTP_CACHE_BYTES))
+        .build()
+}

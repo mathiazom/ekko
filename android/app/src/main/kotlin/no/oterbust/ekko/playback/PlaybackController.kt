@@ -4,8 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.core.content.ContextCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -17,6 +15,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import no.oterbust.ekko.model.Episode
 
 private const val TAG = "PlaybackController"
 
@@ -32,6 +31,7 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
+    private var episode: Episode? = null
 
     fun connect() {
         val future = MediaController.Builder(
@@ -59,26 +59,23 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
 
     private fun onConnected(connected: MediaController) {
         controller = connected
-        // A new connection after rotation or process restart finds the service still playing.
-        // Loading the sample again would restart it.
-        if (connected.mediaItemCount == 0) loadSample(connected)
+        episode?.let { load(connected, it) }
         refresh()
     }
 
-    private fun loadSample(controller: MediaController) {
-        controller.setMediaItem(
-            MediaItem.Builder()
-                .setUri(SampleEpisode.URI)
-                .setMediaId(SampleEpisode.ID)
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(SampleEpisode.TITLE)
-                        // The system media controls show title and artist, not subtitle.
-                        .setArtist(SampleEpisode.SUBTITLE)
-                        .build()
-                )
-                .build()
-        )
+    fun setEpisode(episode: Episode) {
+        this.episode = episode
+        controller?.let { load(it, episode) }
+    }
+
+    private fun load(controller: MediaController, episode: Episode) {
+        // A new connection after rotation or process restart finds the service still holding this
+        // episode, perhaps playing it. Loading it again would restart it.
+        if (controller.currentMediaItem?.mediaId == episode.id) return
+        // "Current" is only a placeholder until positions and lanes exist (slices 3-4), and a
+        // refresh can change it. Never swap the episode under a listener.
+        if (controller.isPlaying) return
+        controller.setMediaItem(episode.toMediaItem())
         controller.prepare()
     }
 
@@ -102,6 +99,7 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         controller = null
+        episode = null
         _state.value = PlaybackUiState()
     }
 }

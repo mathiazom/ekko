@@ -33,6 +33,19 @@ sees the original feeds. See `server.md#episode-catalogue`.
 - **Contract:** an example response with real data lives in the repo; server tests produce
   it and app tests parse it.
 
+### The server address is entered in the app
+The address is stored in DataStore, never compiled in. Debug builds take a development
+default from the uncommitted `local.properties` (`ekko.serverAddress`); release builds start
+with none. The first-launch flow (slice 10) is where it is asked for.
+- **Why:** the repo and its releases are public, and an address in the APK can be read by
+  anyone who downloads it.
+- **Rejected:** a build-time secret in the release workflow — it still ends up inside the
+  published APK.
+- **Assumes:** the server is reached over HTTPS with a certificate the phone trusts, for example
+  from the reverse proxy. Release builds refuse plain HTTP; debug builds allow it only to the
+  emulator's host.
+- **Revisit if:** typing an address on first launch is too much friction.
+
 ## Images come from the server
 The photo catalogue is served by the server and cached long on the device.
 - **Why:** the photos aren't ours to redistribute in a public repo; also lets the catalogue
@@ -91,6 +104,16 @@ and writes the result back.
 - Android Studio and the sandbox sign debug builds with different keys, so switching
   between them needs the `uninstall` verb first.
 
+### Database tests run under Robolectric
+`EpisodeDaoTest` and the repository test build Room in memory with `AndroidSQLiteDriver` in a
+Robolectric test, next to the other unit tests.
+- **Why:** it works in the box with what is already set up, and `./gradlew testDebugUnitTest`
+  stays the single command for all tests.
+- **Rejected:** `BundledSQLiteDriver` in plain JVM tests, which Android's Room guide prefers
+  (not tried) — Robolectric needed no new setup; an instrumented test can't run from the box.
+- **Revisit if:** Robolectric's SQLite becomes a source of surprises; then move these tests to
+  the instrumented-test skeleton (a loose end in `status.md`).
+
 ### Robolectric tests get the sandbox's proxy settings
 `app/build.gradle.kts` forwards Gradle's `http(s).proxy*` system properties to the test JVM.
 - **Why:** Robolectric downloads Android jars when tests run, and the forked test JVM doesn't
@@ -106,7 +129,7 @@ and writes the result back.
     own formatter), set in `.editorconfig`, not the default `ktlint_official`.
     Composable functions are exempt from the camelCase naming rule there.
 - Dependencies are kept current with **Renovate** (app libraries, Gradle wrapper, the
-  PocketBase image).
+  server's Go module and Docker base images).
   - **Why:** the developer uses Dependabot elsewhere and wants to learn the differences.
 - Commits from the sandbox are unsigned; a pre-push hook on the host finds unsigned commits
   and stops with the command to re-sign them.
@@ -120,8 +143,9 @@ code is the workflow run number, so it always increases.
   key lives in GitHub secrets, not on a dev machine or in the sandbox.
 - **Assumes:** the app holds nothing private. Releases on a public repo are downloadable by
   anyone.
-- **Revisit if:** the app embeds the server address or other private config (slice 2) —
-  then publish workflow artifacts instead, or inject the value from a secret.
+- **Revisit if:** the app embeds the server address or other private config (it is entered in
+  the app instead, see *The server address is entered in the app*) — then publish workflow
+  artifacts instead.
 - **One-time setup, on the host:** create the key with `keytool -genkeypair -v -keystore
   ekko-release.jks -alias ekko -keyalg RSA -keysize 4096 -validity 10000`, then add the
   repository secrets `EKKO_KEYSTORE_BASE64` (`base64 -i ekko-release.jks`),
