@@ -1,4 +1,5 @@
 import java.util.Properties
+import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.android.application)
@@ -29,6 +30,41 @@ val proxyProperties = listOf(
     "https.proxyPort",
     "http.nonProxyHosts"
 )
+
+// MigrationTest reads the exported schemas as assets, and Robolectric only sees the assets of
+// the build variant under test, so debug APKs carry them too. They are copied first: merging
+// straight from schemas/ fails with "Duplicate resources" on the build after a new version.
+abstract class CopySchemaAssets : DefaultTask() {
+    @get:InputDirectory
+    abstract val schemas: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        files.sync {
+            from(schemas)
+            into(output)
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withName("debug")) { variant ->
+        val copySchemaAssets = tasks.register<CopySchemaAssets>("copySchemaAssets") {
+            dependsOn("copyRoomSchemas")
+            schemas.set(layout.projectDirectory.dir("schemas"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            copySchemaAssets,
+            CopySchemaAssets::output
+        )
+    }
+}
 
 android {
     namespace = "no.oterbust.ekko"
@@ -69,12 +105,6 @@ android {
         }
     }
 
-    // MigrationTest reads the exported schemas as assets, and Robolectric only sees the assets of
-    // the build variant under test. So debug APKs carry them too.
-    sourceSets {
-        getByName("debug").assets.directories.add("schemas")
-    }
-
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -97,10 +127,6 @@ android {
 room3 {
     schemaDirectory("$projectDir/schemas")
 }
-
-// The schema of a new version is written by the compile. Without this the assets can be merged
-// first, and MigrationTest then misses the file on the build that creates it.
-tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn("copyRoomSchemas") }
 
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
