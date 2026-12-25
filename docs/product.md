@@ -28,9 +28,11 @@ derived.
 - **Rejected:** a percentage threshold — the outros are short, so "finished" is clear.
 
 ### Listening time is recorded from the start
-Each stretch of actual playback is kept as a session (episode, start, end), only ever added.
-Total listening time is derived from them. No statistics screen yet.
-- **Why:** time heard can't be reconstructed later, from positions or from listen events.
+Each unbroken stretch of actual playback is kept as a session: the episode, when it happened and
+which part of the episode it covered. It grows while it plays and is never changed afterwards.
+Total listening time is derived from the sessions. No statistics screen yet.
+- **Why:** neither time heard nor which parts were heard can be reconstructed later, from positions
+  or from listen events.
 
 ### Seeded history
 RR episodes start at 2 listens, most Papaya episodes at 1, unheard Papaya at 0.

@@ -4,13 +4,16 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.oterbust.ekko.data.ListeningRepository
+import no.oterbust.ekko.model.ListeningSession
 import no.oterbust.ekko.model.isFinished
 import no.oterbust.ekko.model.rewindFor
 import no.oterbust.ekko.model.startsNewPlaythrough
@@ -32,6 +35,9 @@ class PlaybackTracker(
 
     private var periodicSave: Job? = null
 
+    /** The stretch of playback going on now, or null while nothing is heard. */
+    private var session: ListeningSession? = null
+
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (playWhenReady) {
             rewindOnResume()
@@ -40,7 +46,10 @@ class PlaybackTracker(
         saveProgress()
     }
 
-    override fun onIsPlayingChanged(isPlaying: Boolean) = savePeriodically(isPlaying)
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying) startSession() else endSession()
+        savePeriodically(isPlaying)
+    }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED) {
@@ -53,13 +62,28 @@ class PlaybackTracker(
         newPosition: Player.PositionInfo,
         reason: Int
     ) {
-        if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-            saveProgress()
+        // The player is already at the new position, so a session ends where the jump left from.
+        val left = oldPosition.positionMs.milliseconds
+        when (reason) {
+            Player.DISCONTINUITY_REASON_SEEK -> {
+                saveProgress()
+                endSession(left)
+                if (player.isPlaying) startSession()
+            }
+
+            // The episode was swapped out; onMediaItemTransition starts on the next one.
+            Player.DISCONTINUITY_REASON_REMOVE -> endSession(left)
+
+            // No playlist or ads here, so the other reasons never leave the stretch being heard.
+            else -> Unit
         }
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         listenRecorded = false
+        if (player.isPlaying) {
+            startSession()
+        }
     }
 
     /** Stores the position, or counts a listen if the episode is finished. */
@@ -90,6 +114,7 @@ class PlaybackTracker(
             while (true) {
                 delay(10.seconds)
                 saveProgress()
+                extendSession()
             }
         }
     }
@@ -104,11 +129,32 @@ class PlaybackTracker(
         }
     }
 
+    private fun startSession() {
+        val episodeId = player.currentEpisodeId ?: return
+        val position = player.currentPosition.milliseconds
+        val now = clock.now()
+        val started =
+            ListeningSession(Uuid.random().toString(), episodeId, position, position, now, now)
+        session = started
+        scope.launch { repository.saveSession(started) }
+    }
+
+    /** Moves the end of the current session to now and stores it. */
+    private fun extendSession(position: Duration = player.currentPosition.milliseconds) {
+        val extended = session?.copy(endPosition = position, endedAt = clock.now()) ?: return
+        session = extended
+        scope.launch { repository.saveSession(extended) }
+    }
+
+    private fun endSession(position: Duration = player.currentPosition.milliseconds) {
+        extendSession(position)
+        session = null
+    }
+
     /** Called before the player is released. */
     fun release() {
         savePeriodically(false)
-        if (player.isPlaying) {
-            saveProgress()
-        }
+        if (player.isPlaying) saveProgress()
+        endSession()
     }
 }

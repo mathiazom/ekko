@@ -102,6 +102,7 @@ The phone can be offline for weeks, and the app and server are updated separatel
 chooses how to handle each case, checks current guidance first and covers each with a test.
 
 - A write is sent twice because the reply was lost: it must not count twice.
+- A listening session is sent while it is still growing: its final end must arrive too.
 - A position written long ago arrives late: it must not replace a newer one.
 - A position cleared on finish: an older copy, on the server or another install, must not
   bring it back.

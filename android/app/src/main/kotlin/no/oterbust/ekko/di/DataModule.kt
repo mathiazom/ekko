@@ -17,6 +17,7 @@ import kotlin.time.Clock
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeDao
 import no.oterbust.ekko.data.db.ListenEventDao
+import no.oterbust.ekko.data.db.ListeningSessionDao
 import no.oterbust.ekko.data.db.PlaybackPositionDao
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -42,6 +43,10 @@ object DataModule {
 
     @Provides
     fun listenEventDao(database: EkkoDatabase): ListenEventDao = database.listenEventDao()
+
+    @Provides
+    fun listeningSessionDao(database: EkkoDatabase): ListeningSessionDao =
+        database.listeningSessionDao()
 
     @Provides
     fun clock(): Clock = Clock.System

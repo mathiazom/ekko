@@ -41,6 +41,7 @@ class ListeningRepositoryTest {
             database,
             database.playbackPositionDao(),
             database.listenEventDao(),
+            database.listeningSessionDao(),
             clock
         )
     }

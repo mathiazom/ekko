@@ -6,3 +6,13 @@ import kotlin.time.Instant
 data class SavedPosition(val position: Duration, val updatedAt: Instant)
 
 data class ListenHistory(val count: Int, val lastFinishedAt: Instant?)
+
+/** One unbroken stretch of actual playback: when it happened and what part of the episode. */
+data class ListeningSession(
+    val id: String,
+    val episodeId: String,
+    val startPosition: Duration,
+    val endPosition: Duration,
+    val startedAt: Instant,
+    val endedAt: Instant
+)

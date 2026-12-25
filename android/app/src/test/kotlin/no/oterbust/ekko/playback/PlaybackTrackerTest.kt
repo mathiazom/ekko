@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.room3.Room
+import androidx.room3.useReaderConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import kotlin.time.Duration
@@ -61,6 +62,7 @@ class PlaybackTrackerTest {
             database,
             database.playbackPositionDao(),
             database.listenEventDao(),
+            database.listeningSessionDao(),
             clock
         )
     }
@@ -134,6 +136,36 @@ class PlaybackTrackerTest {
     private suspend fun listens(): Int = repository.history(EPISODE).first().count
 
     private fun position(): Duration = player.currentPosition.milliseconds
+
+    /** The clock and the dispatcher move together, as they do on a device. */
+    private fun TestScope.listenFor(time: Duration) {
+        repeat(time.inWholeSeconds.toInt()) {
+            clock.now += 1.seconds
+            wait(1.seconds)
+        }
+    }
+
+    private suspend fun listeningTime(): Duration = repository.listeningTime().first()
+
+    private suspend fun heardRanges() = database.useReaderConnection {
+        it.usePrepared(
+            "SELECT startPositionMs, endPositionMs FROM ListeningSessionEntity ORDER BY startedAt"
+        ) { row ->
+            buildList {
+                while (row.step()) add(row.getLong(0).milliseconds to row.getLong(1).milliseconds)
+            }
+        }
+    }.filter { (start, end) -> start != end }
+
+    private suspend fun sessionEpisodes(): List<String> = database.useReaderConnection {
+        it.usePrepared(
+            // Resuming with a rewind leaves a session of no length behind, which says nothing.
+            "SELECT episodeId FROM ListeningSessionEntity " +
+                "WHERE endedAt > startedAt ORDER BY startedAt"
+        ) { row ->
+            buildList { while (row.step()) add(row.getText(0)) }
+        }
+    }
 
     @Test
     fun `loading an episode saves nothing`() = test {
@@ -333,5 +365,150 @@ class PlaybackTrackerTest {
         settle()
 
         assertEquals(SavedPosition(3.minutes, noon), saved())
+    }
+
+    @Test
+    fun `nothing is heard by loading and seeking`() = test {
+        load()
+        seek(to = 5.minutes)
+        listenFor(1.minutes)
+
+        assertEquals(emptyList<String>(), sessionEpisodes())
+    }
+
+    @Test
+    fun `a stretch of playback is one session`() = test {
+        load()
+        play()
+        listenFor(3.minutes)
+        pause()
+
+        assertEquals(listOf(EPISODE), sessionEpisodes())
+        assertEquals(3.minutes, listeningTime())
+    }
+
+    @Test
+    fun `a session is stored while it is still going`() = test {
+        load()
+        play()
+
+        listenFor(11.seconds)
+        assertEquals(10.seconds, listeningTime())
+
+        listenFor(10.seconds)
+        assertEquals(20.seconds, listeningTime())
+    }
+
+    @Test
+    fun `pauses are not listening time`() = test {
+        load()
+        play()
+        listenFor(65.seconds)
+        pause()
+        listenFor(1.hours)
+        play()
+        listenFor(2.minutes)
+        pause()
+
+        assertEquals(3.minutes + 5.seconds, listeningTime())
+        assertEquals(2, sessionEpisodes().size)
+    }
+
+    @Test
+    fun `buffering is not listening time`() = test {
+        load()
+        play()
+        listenFor(1.minutes)
+        player.buffer()
+        settle()
+        listenFor(1.minutes)
+        player.ready()
+        settle()
+        listenFor(1.minutes)
+        pause()
+
+        assertEquals(2.minutes, listeningTime())
+    }
+
+    @Test
+    fun `skipping ahead does not add the skipped audio`() = test {
+        load()
+        play()
+        seek(to = 30.minutes)
+        listenFor(1.minutes)
+        pause()
+
+        assertEquals(1.minutes, listeningTime())
+    }
+
+    @Test
+    fun `the session ends with the episode`() = test {
+        load()
+        play()
+        listenFor(1.minutes)
+        end()
+        listenFor(1.hours)
+
+        assertEquals(1.minutes, listeningTime())
+        assertEquals(listOf(Duration.ZERO to 1.hours), heardRanges())
+    }
+
+    @Test
+    fun `releasing while playing ends the session`() = test {
+        load()
+        play()
+        listenFor(15.seconds)
+
+        tracker.release()
+        settle()
+
+        assertEquals(15.seconds, listeningTime())
+    }
+
+    @Test
+    fun `changing episode while playing starts a new session`() = test {
+        load()
+        play()
+        player.reach(1.minutes)
+        listenFor(1.minutes)
+
+        val next = MediaItem.Builder().setMediaId("rr:e2").setUri("https://a.example.test/e2")
+        player.setMediaItem(next.build())
+        settle()
+        listenFor(2.minutes)
+        pause()
+
+        assertEquals(listOf(EPISODE, "rr:e2"), sessionEpisodes())
+        assertEquals(3.minutes, listeningTime())
+        assertEquals(Duration.ZERO to 1.minutes, heardRanges().first())
+    }
+
+    @Test
+    fun `a session records which part of the episode was heard`() = test {
+        load(at = 10.minutes)
+        play()
+        playTo(13.minutes)
+        listenFor(3.minutes)
+        pause()
+
+        assertEquals(listOf(10.minutes to 13.minutes), heardRanges())
+    }
+
+    @Test
+    fun `a seek ends one part and starts another`() = test {
+        load()
+        play()
+        playTo(1.minutes)
+        listenFor(1.minutes)
+
+        seek(to = 30.minutes)
+        playTo(31.minutes)
+        listenFor(1.minutes)
+        pause()
+
+        assertEquals(
+            listOf(Duration.ZERO to 1.minutes, 30.minutes to 31.minutes),
+            heardRanges()
+        )
     }
 }

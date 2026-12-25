@@ -25,7 +25,7 @@ class MigrationTest {
     )
 
     @Test
-    fun `migrating from 1 to 2 keeps the stored catalogue`() = runBlocking {
+    fun `migrating from 1 to 2 keeps the catalogue and adds the listening tables`() = runBlocking {
         helper.createDatabase(1).apply {
             execSQL(
                 "INSERT INTO EpisodeEntity (id, era, number, airDate, extra, compilation, " +
@@ -40,6 +40,10 @@ class MigrationTest {
         migrated.prepare("SELECT id FROM EpisodeEntity").use {
             assertTrue(it.step())
             assertEquals("rr:e1", it.getText(0))
+        }
+        val added = listOf("PlaybackPositionEntity", "ListenEventEntity", "ListeningSessionEntity")
+        for (table in added) {
+            migrated.prepare("SELECT COUNT(*) FROM $table").use { assertTrue(it.step()) }
         }
         migrated.close()
     }
