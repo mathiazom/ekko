@@ -1,20 +1,23 @@
 package no.oterbust.ekko.model
 
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** How far to jump back when resuming after a pause of [pausedFor]. */
 fun rewindFor(pausedFor: Duration): Duration = when {
-    pausedFor < Duration.ofMinutes(1) -> Duration.ZERO
-    pausedFor < Duration.ofHours(1) -> Duration.ofSeconds(5)
-    pausedFor < Duration.ofDays(1) -> Duration.ofSeconds(15)
-    else -> Duration.ofSeconds(30)
+    pausedFor < 1.minutes -> Duration.ZERO
+    pausedFor < 1.hours -> 5.seconds
+    pausedFor < 1.days -> 15.seconds
+    else -> 30.seconds
 }
 
 /** Whether a position saved at [updatedAt] has faded away and should be ignored. */
 fun isExpired(updatedAt: Instant, now: Instant, isCurrent: Boolean): Boolean =
-    !isCurrent && Duration.between(updatedAt, now) > Duration.ofDays(14)
+    !isCurrent && now - updatedAt > 14.days
 
 /** Whether [position] is close enough to the end of [duration] to count as a listen. */
-fun isFinished(position: Duration, duration: Duration): Boolean =
-    duration - position <= Duration.ofSeconds(2)
+fun isFinished(position: Duration, duration: Duration): Boolean = duration - position <= 2.seconds

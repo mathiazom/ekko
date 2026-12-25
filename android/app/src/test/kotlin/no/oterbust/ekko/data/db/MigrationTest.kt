@@ -1,0 +1,46 @@
+package no.oterbust.ekko.data.db
+
+import androidx.room3.testing.MigrationTestHelper
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class MigrationTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        instrumentation = instrumentation,
+        file = instrumentation.targetContext.getDatabasePath("migration-test.db"),
+        driver = AndroidSQLiteDriver(),
+        databaseClass = EkkoDatabase::class
+    )
+
+    @Test
+    fun `migrating from 1 to 2 keeps the stored catalogue`() = runBlocking {
+        helper.createDatabase(1).apply {
+            execSQL(
+                "INSERT INTO EpisodeEntity (id, era, number, airDate, extra, compilation, " +
+                    "description, audioUrl, durationSeconds) VALUES " +
+                    "('rr:e1', 'rr', 1, 15418, NULL, 0, 'first', 'https://a.example.test', 3600)"
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(2)
+
+        migrated.prepare("SELECT id FROM EpisodeEntity").use {
+            assertTrue(it.step())
+            assertEquals("rr:e1", it.getText(0))
+        }
+        migrated.close()
+    }
+}

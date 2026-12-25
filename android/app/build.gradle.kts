@@ -69,6 +69,12 @@ android {
         }
     }
 
+    // MigrationTest reads the exported schemas as assets, and Robolectric only sees the assets of
+    // the build variant under test. So debug APKs carry them too.
+    sourceSets {
+        getByName("debug").assets.directories.add("schemas")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -91,6 +97,10 @@ android {
 room3 {
     schemaDirectory("$projectDir/schemas")
 }
+
+// The schema of a new version is written by the compile. Without this the assets can be merged
+// first, and MigrationTest then misses the file on the build that creates it.
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn("copyRoomSchemas") }
 
 dependencies {
     val composeBom = platform(libs.androidx.compose.bom)
@@ -123,6 +133,7 @@ dependencies {
     testImplementation(libs.androidx.media3.test.utils)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }

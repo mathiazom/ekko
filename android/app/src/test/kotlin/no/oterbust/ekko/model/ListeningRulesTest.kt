@@ -1,7 +1,12 @@
 package no.oterbust.ekko.model
 
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,36 +14,36 @@ import org.junit.Test
 
 class ListeningRulesTest {
     private val now = Instant.parse("2026-12-24T12:00:00Z")
-    private val hour = Duration.ofHours(1)
+    private val hour = 1.hours
 
     @Test
     fun `a pause under a minute does not rewind`() {
         assertRewind(Duration.ZERO, pausedFor = Duration.ZERO)
-        assertRewind(Duration.ZERO, pausedFor = Duration.ofSeconds(59))
+        assertRewind(Duration.ZERO, pausedFor = 59.seconds)
     }
 
     @Test
     fun `a pause from a minute up to an hour rewinds 5 seconds`() {
-        assertRewind(Duration.ofSeconds(5), pausedFor = Duration.ofMinutes(1))
-        assertRewind(Duration.ofSeconds(5), pausedFor = Duration.ofMinutes(59))
+        assertRewind(5.seconds, pausedFor = 1.minutes)
+        assertRewind(5.seconds, pausedFor = 59.minutes)
     }
 
     @Test
     fun `a pause from an hour up to a day rewinds 15 seconds`() {
-        assertRewind(Duration.ofSeconds(15), pausedFor = Duration.ofHours(1))
-        assertRewind(Duration.ofSeconds(15), pausedFor = Duration.ofHours(23))
+        assertRewind(15.seconds, pausedFor = 1.hours)
+        assertRewind(15.seconds, pausedFor = 23.hours)
     }
 
     @Test
     fun `a pause of a day or more rewinds 30 seconds`() {
-        assertRewind(Duration.ofSeconds(30), pausedFor = Duration.ofDays(1))
-        assertRewind(Duration.ofSeconds(30), pausedFor = Duration.ofDays(400))
+        assertRewind(30.seconds, pausedFor = 1.days)
+        assertRewind(30.seconds, pausedFor = 400.days)
     }
 
     // The device clock can be set back, which puts the pause in the future.
     @Test
     fun `a negative pause does not rewind`() {
-        assertRewind(Duration.ZERO, pausedFor = Duration.ofHours(-2))
+        assertRewind(Duration.ZERO, pausedFor = (-2).hours)
     }
 
     @Test
@@ -49,7 +54,7 @@ class ListeningRulesTest {
 
     @Test
     fun `a position older than two weeks is expired`() {
-        val justOver = daysAgo(14).minusSeconds(1)
+        val justOver = daysAgo(14) - 1.seconds
 
         assertTrue(isExpired(updatedAt = justOver, now = now, isCurrent = false))
         assertTrue(isExpired(updatedAt = daysAgo(400), now = now, isCurrent = false))
@@ -63,23 +68,23 @@ class ListeningRulesTest {
     @Test
     fun `an episode is finished within 2 seconds of the end`() {
         assertTrue(isFinished(position = hour, duration = hour))
-        assertTrue(isFinished(position = hour.minusSeconds(2), duration = hour))
+        assertTrue(isFinished(position = hour - 2.seconds, duration = hour))
     }
 
     @Test
     fun `an episode is not finished more than 2 seconds before the end`() {
-        assertFalse(isFinished(position = hour.minusMillis(2_001), duration = hour))
+        assertFalse(isFinished(position = hour - 2_001.milliseconds, duration = hour))
         assertFalse(isFinished(position = Duration.ZERO, duration = hour))
     }
 
     @Test
     fun `a position past the reported end counts as finished`() {
-        assertTrue(isFinished(position = hour.plusMillis(300), duration = hour))
+        assertTrue(isFinished(position = hour + 300.milliseconds, duration = hour))
     }
 
     private fun assertRewind(expected: Duration, pausedFor: Duration) {
         assertEquals("paused for $pausedFor", expected, rewindFor(pausedFor))
     }
 
-    private fun daysAgo(days: Long): Instant = now.minus(Duration.ofDays(days))
+    private fun daysAgo(days: Long): Instant = now - days.days
 }

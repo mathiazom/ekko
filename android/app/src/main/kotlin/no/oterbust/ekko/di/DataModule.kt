@@ -13,8 +13,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlin.time.Clock
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeDao
+import no.oterbust.ekko.data.db.ListenEventDao
+import no.oterbust.ekko.data.db.PlaybackPositionDao
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 
@@ -32,6 +35,16 @@ object DataModule {
 
     @Provides
     fun episodeDao(database: EkkoDatabase): EpisodeDao = database.episodeDao()
+
+    @Provides
+    fun playbackPositionDao(database: EkkoDatabase): PlaybackPositionDao =
+        database.playbackPositionDao()
+
+    @Provides
+    fun listenEventDao(database: EkkoDatabase): ListenEventDao = database.listenEventDao()
+
+    @Provides
+    fun clock(): Clock = Clock.System
 
     @Provides
     @Singleton
