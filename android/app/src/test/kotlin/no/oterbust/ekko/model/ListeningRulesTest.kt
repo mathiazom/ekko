@@ -82,6 +82,20 @@ class ListeningRulesTest {
         assertTrue(isFinished(position = hour + 300.milliseconds, duration = hour))
     }
 
+    @Test
+    fun `a new playthrough starts when playback is back in the first five minutes`() {
+        assertTrue(startsNewPlaythrough(position = Duration.ZERO, duration = hour))
+        assertTrue(startsNewPlaythrough(position = 5.minutes - 1.seconds, duration = hour))
+        assertFalse(startsNewPlaythrough(position = 5.minutes, duration = hour))
+        assertFalse(startsNewPlaythrough(position = hour - 30.seconds, duration = hour))
+    }
+
+    @Test
+    fun `in an episode under ten minutes it takes going back to the first half`() {
+        assertTrue(startsNewPlaythrough(position = 3.minutes - 1.seconds, duration = 6.minutes))
+        assertFalse(startsNewPlaythrough(position = 3.minutes, duration = 6.minutes))
+    }
+
     private fun assertRewind(expected: Duration, pausedFor: Duration) {
         assertEquals("paused for $pausedFor", expected, rewindFor(pausedFor))
     }

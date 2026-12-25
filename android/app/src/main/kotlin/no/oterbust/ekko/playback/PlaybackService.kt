@@ -9,13 +9,29 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineScope
 import no.oterbust.ekko.R
+import no.oterbust.ekko.data.ListeningRepository
+import no.oterbust.ekko.di.ApplicationScope
 
 const val SEEK_INCREMENT_MS = 30_000L
 
+@AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
+    @Inject lateinit var repository: ListeningRepository
+
+    @Inject lateinit var clock: Clock
+
+    @Inject
+    @ApplicationScope
+    lateinit var scope: CoroutineScope
+
     private var mediaSession: MediaSession? = null
+    private var tracker: PlaybackTracker? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -26,6 +42,8 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        tracker?.release()
+        tracker = null
         mediaSession?.run {
             player.release()
             release()
@@ -46,6 +64,7 @@ class PlaybackService : MediaSessionService() {
             .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .setHandleAudioBecomingNoisy(true)
             .build()
+        tracker = PlaybackTracker(player, repository, clock, scope).also(player::addListener)
         return MediaSession.Builder(this, SkipAsSeekPlayer(player))
             .setMediaButtonPreferences(skipButtons())
             .build()

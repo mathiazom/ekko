@@ -25,7 +25,7 @@ class ListeningRepository @Inject constructor(
     private val events: ListenEventDao,
     private val clock: Clock
 ) {
-    /** The position to resume from, or null if there is none or it has expired. */
+    /** The position to resume from, or null if there is none, or it has expired. */
     suspend fun savedPosition(episodeId: String, isCurrent: Boolean): SavedPosition? =
         positions.find(episodeId)?.takeUnless {
             isExpired(it.updatedAt, clock.now(), isCurrent)

@@ -71,7 +71,7 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
     private fun load(controller: MediaController, episode: Episode) {
         // A new connection after rotation or process restart finds the service still holding this
         // episode, perhaps playing it. Loading it again would restart it.
-        if (controller.currentMediaItem?.mediaId == episode.id) return
+        if (controller.currentEpisodeId == episode.id) return
         // "Current" is only a placeholder until positions and lanes exist (slices 3-4), and a
         // refresh can change it. Never swap the episode under a listener.
         if (controller.isPlaying) return

@@ -21,3 +21,9 @@ fun isExpired(updatedAt: Instant, now: Instant, isCurrent: Boolean): Boolean =
 
 /** Whether [position] is close enough to the end of [duration] to count as a listen. */
 fun isFinished(position: Duration, duration: Duration): Boolean = duration - position <= 2.seconds
+
+/**
+ * Whether playback at [position] is far enough back that reaching the end again is a new listen.
+ */
+fun startsNewPlaythrough(position: Duration, duration: Duration): Boolean =
+    position < minOf(5.minutes, duration / 2)
