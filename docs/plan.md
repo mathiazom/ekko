@@ -34,7 +34,7 @@ App: fetch, store in Room, show the current episode on the main screen.
 - **Learn:** Room with Flow; typed HTTP + serialization; contract tests.
 
 ## 3. Positions and listening
-Positions per episode with two-week expiry; graded rewind; listen events.
+Positions per episode with two-week expiry; graded rewind; listen events; listening sessions.
 - **Developer writes:** the rules (tests provided) and the persistence calls.
 
 ## 4. Lanes

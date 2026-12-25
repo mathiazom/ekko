@@ -27,6 +27,11 @@ derived.
 - **Why:** events merge cleanly across sync; a counter doesn't.
 - **Rejected:** a percentage threshold — the outros are short, so "finished" is clear.
 
+### Listening time is recorded from the start
+Each stretch of actual playback is kept as a session (episode, start, end), only ever added.
+Total listening time is derived from them. No statistics screen yet.
+- **Why:** time heard can't be reconstructed later, from positions or from listen events.
+
 ### Seeded history
 RR episodes start at 2 listens, most Papaya episodes at 1, unheard Papaya at 0.
 - **Why:** reflects the developer's real history closely enough for the lanes to work.
