@@ -45,7 +45,7 @@ with none. The first-launch flow (slice 10) is where it is asked for.
   published APK.
 - **Assumes:** the server is reached over HTTPS with a certificate the phone trusts, for example
   from the reverse proxy. Release builds refuse plain HTTP; debug builds allow it only to the
-  emulator's host.
+  emulator's host (`10.0.2.2`) and `localhost` (with `adb reverse`).
 - **Revisit if:** typing an address on first launch is too much friction.
 
 ## Images come from the server
@@ -65,6 +65,19 @@ notification also shows skip-30 buttons, set as media button preferences.
 - **Rejected:** handling it in the app's controller — it only sees the app's own commands.
 - **Revisit if:** a Media3 release changes `ForwardingPlayer` or the button-preference APIs;
   both are `@UnstableApi`, so a Renovate bump would fail to compile.
+
+### The playback service saves, not the UI
+`PlaybackTracker` listens to the session's player and writes positions, listen events and
+listening sessions. The screen only reads them.
+- **Why:** headphones and the notification play with no activity or ViewModel alive.
+
+### Resumption by media button only
+After the app is killed, a headphone or Bluetooth button starts playback through
+`MediaButtonReceiver` and `onPlaybackResumption`. There is no resume card in the notification
+shade.
+- **Why:** the card requires a `MediaLibraryService`, which is for apps that serve a browsable
+  content library.
+- **Revisit if:** the card is missed, or something else (a car, a watch) needs to browse episodes.
 
 ## Development environment
 

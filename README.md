@@ -10,7 +10,7 @@ self-hosted PocketBase server for the episode catalogue, images and listening pr
 A learning project, built with Claude Code under the working agreement in `CLAUDE.md`.
 
 - `android/` — the Android app (open this folder in Android Studio); `server/` — the
-  PocketBase server (not started yet); `scripts/` — box setup, hooks and the emulator bridge
+  PocketBase server; `scripts/` — box setup, hooks and the emulator bridge
 - `docs/status.md` — where we are
 - `docs/plan.md` — the slices
 - `docs/product.md`, `docs/ux.md`, `docs/architecture.md`, `docs/server.md` — how the system
