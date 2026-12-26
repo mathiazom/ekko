@@ -1,6 +1,8 @@
 package no.oterbust.ekko.model
 
 import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -18,5 +20,12 @@ class EpisodeFormatTest {
         assertEquals("mandag", date.weekdayText())
         assertEquals("19. mars 2012", date.dateText())
         assertEquals("1. januar 2027", LocalDate.of(2027, 1, 1).dateText())
+    }
+
+    @Test
+    fun `a moment is written as its month where the listener is`() {
+        val oslo = ZoneId.of("Europe/Oslo")
+        assertEquals("juli 2024", Instant.parse("2024-07-15T12:00:00Z").monthText(oslo))
+        assertEquals("januar 2027", Instant.parse("2026-12-31T23:30:00Z").monthText(oslo))
     }
 }

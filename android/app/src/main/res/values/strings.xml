@@ -10,6 +10,8 @@
     <string name="main_server_address">Serveradresse</string>
     <string name="main_save_and_retry">Lagre og prøv igjen</string>
     <string name="main_episode_meta">#%1$d · %2$s</string>
+    <string name="main_history_none">Ikke hørt før</string>
+    <string name="main_history">Hørt %1$d× · sist i %2$s</string>
     <string name="era_rr">RR</string>
     <string name="era_papaya">Papaya</string>
     <string name="playback_skip_back">30 sekunder tilbake</string>

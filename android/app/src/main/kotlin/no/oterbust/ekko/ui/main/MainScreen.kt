@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import no.oterbust.ekko.R
 import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.Era
+import no.oterbust.ekko.model.ListenHistory
 import no.oterbust.ekko.model.dateText
+import no.oterbust.ekko.model.monthText
 import no.oterbust.ekko.model.weekdayText
 import no.oterbust.ekko.playback.PlaybackUiState
 
@@ -49,7 +51,7 @@ fun MainScreen(
             modifier = Modifier.padding(16.dp)
         ) {
             if (state.episode != null) {
-                EpisodeHeader(state.episode)
+                EpisodeHeader(state.episode, state.history)
             } else {
                 NoEpisode(
                     loadFailed = state.loadFailed,
@@ -68,7 +70,7 @@ fun MainScreen(
 }
 
 @Composable
-private fun EpisodeHeader(episode: Episode) {
+private fun EpisodeHeader(episode: Episode, history: ListenHistory?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -89,6 +91,7 @@ private fun EpisodeHeader(episode: Episode) {
             style = MaterialTheme.typography.titleMedium
         )
         episode.extra?.let { Text(text = it, style = MaterialTheme.typography.titleSmall) }
+        history?.let { HistoryLine(it) }
         Text(
             text = episode.description,
             style = MaterialTheme.typography.bodyMedium,
@@ -96,6 +99,20 @@ private fun EpisodeHeader(episode: Episode) {
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@Composable
+private fun HistoryLine(history: ListenHistory) {
+    val last = history.lastFinishedAt
+    Text(
+        text = if (last == null) {
+            stringResource(R.string.main_history_none)
+        } else {
+            stringResource(R.string.main_history, history.count, last.monthText())
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
