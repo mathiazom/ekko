@@ -14,6 +14,7 @@ import javax.inject.Inject
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import no.oterbust.ekko.R
+import no.oterbust.ekko.data.EpisodeRepository
 import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.di.ApplicationScope
 
@@ -22,7 +23,9 @@ const val SEEK_INCREMENT_MS = 30_000L
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
-    @Inject lateinit var repository: ListeningRepository
+    @Inject lateinit var episodes: EpisodeRepository
+
+    @Inject lateinit var listening: ListeningRepository
 
     @Inject lateinit var clock: Clock
 
@@ -64,8 +67,9 @@ class PlaybackService : MediaSessionService() {
             .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .setHandleAudioBecomingNoisy(true)
             .build()
-        tracker = PlaybackTracker(player, repository, clock, scope).also(player::addListener)
+        tracker = PlaybackTracker(player, listening, clock, scope).also(player::addListener)
         return MediaSession.Builder(this, SkipAsSeekPlayer(player))
+            .setCallback(ResumptionCallback(episodes, listening, scope))
             .setMediaButtonPreferences(skipButtons())
             .build()
     }
