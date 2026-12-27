@@ -1,22 +1,22 @@
-package catalogue
+package catalog
 
 import "time"
 
-// Build normalises the feeds into one numbered catalogue. Feeds are processed in the order
+// Build normalizes the feeds into one numbered catalog. Feeds are processed in the order
 // given, so the first one wins when the same episode appears twice.
-func Build(feeds []Feed) Catalogue {
+func Build(feeds []Feed) Catalog {
 	episodes := []Episode{}
 	for _, feed := range feeds {
 		for _, item := range feed.Items {
-			episodes = append(episodes, normalise(feed.Era, item))
+			episodes = append(episodes, normalize(feed.Era, item))
 		}
 	}
 	episodes = dropDuplicates(episodes)
 	assignNumbers(episodes)
-	return Catalogue{Episodes: episodes}
+	return Catalog{Episodes: episodes}
 }
 
-func normalise(era Era, item RawItem) Episode {
+func normalize(era Era, item RawItem) Episode {
 	compilation := isCompilation(item.Title, item.PubDate)
 	// A compilation is hidden, and its title is a joke headline, not a special's label.
 	special := ""

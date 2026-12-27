@@ -1,4 +1,4 @@
-package catalogue
+package catalog
 
 import (
 	"testing"
@@ -108,7 +108,7 @@ func TestIsCompilation(t *testing.T) {
 		want                 bool
 	}{
 		{"undated title published on a Friday", "Hatt og frakk, men ingen jeger", "Fri, 11 Dec 2026 12:00:00 GMT", true},
-		{"labelled best of", "12.08.26 - Best of Papaya", "Wed, 12 Aug 2026 12:00:00 GMT", true},
+		{"labeled best of", "12.08.26 - Best of Papaya", "Wed, 12 Aug 2026 12:00:00 GMT", true},
 		{"best of in any case", "10.06.25 - Best Of Papaya", "Tue, 10 Jun 2025 12:00:00 GMT", true},
 		{"best of on a Friday", "13.03.26 - Best of Papaya", "Fri, 13 Mar 2026 12:00:00 GMT", true},
 		{"ordinary episode", "22.12.26 - Papaya ", "Tue, 22 Dec 2026 13:00:00 GMT", false},
@@ -127,14 +127,14 @@ func TestIsCompilation(t *testing.T) {
 	}
 }
 
-func TestNormaliseLeavesNoExtraOnACompilation(t *testing.T) {
+func TestNormalizeLeavesNoExtraOnACompilation(t *testing.T) {
 	item := RawItem{
 		GUID:         "9003",
 		Title:        "12.08.26 - Best of Papaya",
 		PubDate:      mustPubDate(t, "Wed, 12 Aug 2026 12:00:00 GMT"),
 		EnclosureURL: "https://audio.example.test/a.mp3",
 	}
-	got := normalise(EraPapaya, item)
+	got := normalize(EraPapaya, item)
 	if !got.Compilation || got.Extra != "" {
 		t.Errorf("Compilation = %v, Extra = %q; want true and no extra", got.Compilation, got.Extra)
 	}

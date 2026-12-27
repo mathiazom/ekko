@@ -64,8 +64,8 @@ object DataModule {
     fun settingsDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
 
-    // The cache lets OkHttp revalidate the catalogue with its ETag: an unchanged catalogue
-    // comes back as a 304 and is served from disk (docs/server.md#episode-catalogue).
+    // The cache lets OkHttp revalidate the catalog with its ETag: an unchanged catalog
+    // comes back as a 304 and is served from disk (docs/server.md#episode-catalog).
     @Provides
     @Singleton
     fun okHttpClient(@ApplicationContext context: Context): OkHttpClient = OkHttpClient.Builder()

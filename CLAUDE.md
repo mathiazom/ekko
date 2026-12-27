@@ -2,7 +2,7 @@
 
 ekko is a personal, offline-first Android app for relistening to one Norwegian podcast
 that spans two eras (RR and Papaya). A self-hosted PocketBase server serves the episode
-catalogue and images and stores sync data. One user. UI in Norwegian. Public repository.
+catalog and images and stores sync data. One user. UI in Norwegian. Public repository.
 
 **This is a learning project.** The developer wants to understand every line in the repo,
 learn how libraries are meant to be used, and follow established practice — within limited
@@ -54,7 +54,7 @@ The UI reference is `docs/design/prototype.html`.
 
 ## Documentation
 
-The docs describe the **current state** of the system, organised by area. Not a timeline.
+The docs describe the **current state** of the system, organized by area. Not a timeline.
 
 - **Bar for writing anything down:** would a competent developer otherwise be surprised,
   or reasonably have chosen differently? Following official guidance never needs an entry.
@@ -143,6 +143,6 @@ The docs describe the **current state** of the system, organised by area. Not a 
 
 ## Language
 
-- Conversation in English unless the developer writes Norwegian.
+- Conversation in American English unless the developer writes Norwegian.
 - UI strings in Norwegian bokmål, lowercase weekdays and months, in string resources.
-- Code, identifiers and comments in English.
+- Code, identifiers, comments and docs in American English.

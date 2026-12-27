@@ -1,4 +1,4 @@
-package catalogue
+package catalog
 
 import (
 	"net/http"
@@ -36,7 +36,7 @@ func newTestService(server *httptest.Server, ttl time.Duration) *Service {
 }
 
 func get(service *Service, ifNoneMatch string) *httptest.ResponseRecorder {
-	request := httptest.NewRequest(http.MethodGet, "/api/catalogue", nil)
+	request := httptest.NewRequest(http.MethodGet, "/api/catalog", nil)
 	if ifNoneMatch != "" {
 		request.Header.Set("If-None-Match", ifNoneMatch)
 	}
@@ -62,7 +62,7 @@ func TestServiceAnswers304ForAMatchingETag(t *testing.T) {
 	}
 }
 
-func TestServiceServesTheOldCatalogueWhenTheFeedsFail(t *testing.T) {
+func TestServiceServesTheOldCatalogWhenTheFeedsFail(t *testing.T) {
 	var requests int
 	server := fixtureServer(t, &requests)
 	service := newTestService(server, 0)
@@ -71,7 +71,7 @@ func TestServiceServesTheOldCatalogueWhenTheFeedsFail(t *testing.T) {
 	server.Close()
 	second := get(service, "")
 	if second.Code != http.StatusOK || second.Body.String() != first.Body.String() {
-		t.Errorf("want the previous catalogue, got %d", second.Code)
+		t.Errorf("want the previous catalog, got %d", second.Code)
 	}
 }
 

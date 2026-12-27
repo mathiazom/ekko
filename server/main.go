@@ -10,19 +10,19 @@ import (
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 
-	"github.com/mathiazom/ekko/server/internal/catalogue"
+	"github.com/mathiazom/ekko/server/internal/catalog"
 )
 
-const catalogueTTL = 10 * time.Minute
+const catalogTTL = 10 * time.Minute
 
 func main() {
 	app := pocketbase.New()
 
-	service := catalogue.NewService(feedSources(), feedClient(), catalogueTTL)
+	service := catalog.NewService(feedSources(), feedClient(), catalogTTL)
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		// The catalogue is large and repetitive JSON, which compresses well.
-		se.Router.GET("/api/catalogue", func(e *core.RequestEvent) error {
+		// The catalog is large and repetitive JSON, which compresses well.
+		se.Router.GET("/api/catalog", func(e *core.RequestEvent) error {
 			service.ServeHTTP(e.Response, e.Request)
 			return nil
 		}).Bind(apis.Gzip())
@@ -36,10 +36,10 @@ func main() {
 }
 
 // feedSources reads the private feed addresses from the environment (see docs/server.md).
-func feedSources() []catalogue.Source {
-	return []catalogue.Source{
-		{Era: catalogue.EraRR, URL: requiredFeedURL("EKKO_FEED_RR")},
-		{Era: catalogue.EraPapaya, URL: requiredFeedURL("EKKO_FEED_PAPAYA")},
+func feedSources() []catalog.Source {
+	return []catalog.Source{
+		{Era: catalog.EraRR, URL: requiredFeedURL("EKKO_FEED_RR")},
+		{Era: catalog.EraPapaya, URL: requiredFeedURL("EKKO_FEED_PAPAYA")},
 	}
 }
 
@@ -48,7 +48,7 @@ func requiredFeedURL(name string) string {
 	if value == "" {
 		log.Fatalf("%s is not set", name)
 	}
-	if err := catalogue.CheckFeedURL(value); err != nil {
+	if err := catalog.CheckFeedURL(value); err != nil {
 		// The value is not logged: it can hold a secret.
 		log.Fatalf("%s is not a usable feed address: %v", name, err)
 	}

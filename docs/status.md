@@ -10,7 +10,7 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
-  server serves the catalogue from both feeds and runs on the homelab; the app stores it in
+  server serves the catalog from both feeds and runs on the homelab; the app stores it in
   Room, refreshes through Retrofit and shows the first episode. Slice 3: saved positions with
   expiry and rewind, listen events, listening sessions, a history line, and resumption from a
   media button.
@@ -26,6 +26,6 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   (add `foojay-resolver-convention` if a machine can't find JDK 25); the Papaya feed's secret
   token has been seen in a Claude session transcript, rotate it if that matters; the address
   field on the failed-to-load screen is a temporary stand-in for the first-launch flow
-  (slice 10); a failed catalogue refresh logs nothing; the emulator once timed out on
-  `10.0.2.2` (cause unknown, `adb reverse` worked); the catalogue endpoint is open until
+  (slice 10); a failed catalog refresh logs nothing; the emulator once timed out on
+  `10.0.2.2` (cause unknown, `adb reverse` worked); the catalog endpoint is open until
   slice 7 (keep it LAN-only) and the app assumes HTTPS to the proxy, which is not set up yet.

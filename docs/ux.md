@@ -1,6 +1,6 @@
 # UX
 
-The prototype (`docs/design/prototype.html`) is the reference for layout, sizes, colours and
+The prototype (`docs/design/prototype.html`) is the reference for layout, sizes, colors and
 motion. Open it in a phone browser; tap the logo for the test menu. This file only records
 UI choices whose reason isn't visible in the prototype.
 
@@ -39,7 +39,7 @@ badge when few are left; red with "!" only for real failures. Sync problems: an 
 with the number of days, because it's rarer and needs to be noticed.
 
 ## Artwork has no overlays
-Tapping it cycles through the photo catalogue; no dots or indicators.
+Tapping it cycles through the photo catalog; no dots or indicators.
 
 ## Jumping to the marker in the list
 Near: smooth scroll. Far: quick fade, jump close, glide the last part.

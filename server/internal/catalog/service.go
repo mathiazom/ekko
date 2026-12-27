@@ -1,4 +1,4 @@
-package catalogue
+package catalog
 
 import (
 	"context"
@@ -44,7 +44,7 @@ type snapshot struct {
 	etag string
 }
 
-// Service fetches the feeds, builds the catalogue and keeps the result in memory for a while.
+// Service fetches the feeds, builds the catalog and keeps the result in memory for a while.
 type Service struct {
 	sources []Source
 	client  *http.Client
@@ -59,12 +59,12 @@ func NewService(sources []Source, client *http.Client, ttl time.Duration) *Servi
 	return &Service{sources: sources, client: client, ttl: ttl}
 }
 
-// ServeHTTP answers GET with the catalogue and an ETag; a matching If-None-Match gets 304.
+// ServeHTTP answers GET with the catalog and an ETag; a matching If-None-Match gets 304.
 func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	snap, err := s.snapshot(r.Context())
 	if err != nil {
-		slog.Error("catalogue unavailable", "error", err)
-		http.Error(w, "catalogue unavailable", http.StatusBadGateway)
+		slog.Error("catalog unavailable", "error", err)
+		http.Error(w, "catalog unavailable", http.StatusBadGateway)
 		return
 	}
 	w.Header().Set("ETag", snap.etag)
@@ -87,7 +87,7 @@ func (s *Service) snapshot(ctx context.Context) (*snapshot, error) {
 	fresh, err := s.build(ctx)
 	if err != nil {
 		if s.current != nil {
-			slog.Warn("serving the previous catalogue", "error", err)
+			slog.Warn("serving the previous catalog", "error", err)
 			return s.current, nil
 		}
 		return nil, err

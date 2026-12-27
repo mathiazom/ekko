@@ -29,7 +29,7 @@ import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.data.TestClock
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeEntity
-import no.oterbust.ekko.data.network.CatalogueApiFactory
+import no.oterbust.ekko.data.network.CatalogApiFactory
 import no.oterbust.ekko.data.settings.ServerSettings
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -78,7 +78,7 @@ class ResumptionCallbackTest {
             PreferenceDataStoreFactory.create { File(folder.root, "settings.preferences_pb") }
         )
         val episodes =
-            EpisodeRepository(database.episodeDao(), CatalogueApiFactory(OkHttpClient()), settings)
+            EpisodeRepository(database.episodeDao(), CatalogApiFactory(OkHttpClient()), settings)
         session = MediaSession.Builder(context, ScriptedPlayer(duration = 1.hours)).build()
         // Like the application scope: a failed answer must not take the scope down with it.
         callback =

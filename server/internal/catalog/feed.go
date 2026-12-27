@@ -1,4 +1,4 @@
-package catalogue
+package catalog
 
 import (
 	"encoding/xml"
@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// RawItem is one feed item as published, before any normalisation.
+// RawItem is one feed item as published, before any normalization.
 type RawItem struct {
 	GUID         string
 	Title        string
@@ -84,7 +84,7 @@ func parsePubDate(s string) (time.Time, error) {
 			return t, nil
 		}
 	}
-	return time.Time{}, fmt.Errorf("unrecognised pubDate %q", s)
+	return time.Time{}, fmt.Errorf("unrecognized pubDate %q", s)
 }
 
 // parseClockDuration reads itunes:duration, which is "HH:MM:SS", "MM:SS" or plain seconds.

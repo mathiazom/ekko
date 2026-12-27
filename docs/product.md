@@ -29,7 +29,7 @@ derived.
 
 ### Listening time is recorded from the start
 Each unbroken stretch of actual playback is kept as a session: the episode, when it happened and
-which part of the episode it covered. It grows while it plays and is never changed afterwards.
+which part of the episode it covered. It grows while it plays and is never changed afterward.
 Total listening time is derived from the sessions. No statistics screen yet.
 - **Why:** neither time heard nor which parts were heard can be reconstructed later, from positions
   or from listen events.
@@ -61,7 +61,7 @@ Three ways to play; not independent features. The active lane decides what plays
 Plays all episodes in order. Its position, the **chronological marker**, is the main
 bookmark.
 - **Why:** sequential play suits a show that references earlier episodes, and one pass
-  through everything is the simplest way to avoid repeats and maximise variety.
+  through everything is the simplest way to avoid repeats and maximize variety.
 
 ### Uhørt — catch-up
 Plays never-heard episodes in order. Shows how many are left. New episodes only change the
@@ -111,7 +111,7 @@ The notification shows skip-30 buttons for the same actions. No special headphon
 Each lane keeps its next episodes downloaded; default 3, adjustable. Wifi-only by default.
 
 ### Extra episodes for trips
-The download centre adds +5/+10/+20 from the **current lane** (tentative). Extras are
+The download center adds +5/+10/+20 from the **current lane** (tentative). Extras are
 deleted as they're heard.
 
 ### When downloads need attention

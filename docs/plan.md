@@ -26,11 +26,11 @@ as ±30 s. Media3 player in a session service; the UI talks to it through a cont
 - **Developer writes:** player and session setup, controller connection, the ±30 mapping.
 - **Learn:** why the player now survives rotation and backgrounding — the old pain.
 
-## 2. Episode catalogue
-Server: a minimal PocketBase with the catalogue endpoint (feeds in server config).
+## 2. Episode catalog
+Server: a minimal PocketBase with the catalog endpoint (feeds in server config).
 App: fetch, store in Room, show the current episode on the main screen.
 - **Developer writes:** the JSON contract, Room entities/DAOs/queries, the repository,
-  feed normalisation rules on the server (with tests).
+  feed normalization rules on the server (with tests).
 - **Learn:** Room with Flow; typed HTTP + serialization; contract tests.
 
 ## 3. Positions and listening
@@ -40,7 +40,7 @@ Positions per episode with two-week expiry; graded rewind; listen events; listen
 ## 4. Lanes
 Kronologisk marker, Uhørt, Avstikker with weighting and cooldown; lane control UI.
 - **Developer writes:** lane rules and detour selection (tests provided).
-- **Learn:** modelling state; testing randomness deterministically.
+- **Learn:** modeling state; testing randomness deterministically.
 
 ## 5. Sleep timer and auto-continue
 - **Developer writes:** timer logic and its interaction with the player.
@@ -59,7 +59,7 @@ Push events, last-write-wins positions, version cursor, retries; sync-problem hi
 Design against `server.md#drift-that-sync-must-handle`.
 - **Developer writes:** the sync worker and conflict rules (tests provided).
 
-## 9. Episode list and download centre
+## 9. Episode list and download center
 - Mostly Claude (UI); developer writes the queries.
 
 ## 10. First launch

@@ -1,4 +1,4 @@
-package catalogue
+package catalog
 
 import (
 	"encoding/json"
@@ -67,7 +67,7 @@ func loadFixtureFeed(t *testing.T, era Era, path string) Feed {
 }
 
 // The example file is the contract by example; the app's tests parse the same file.
-func TestBuildProducesTheExampleCatalogue(t *testing.T) {
+func TestBuildProducesTheExampleCatalog(t *testing.T) {
 	feeds := []Feed{
 		loadFixtureFeed(t, EraRR, "../../testdata/rr-sample.rss"),
 		loadFixtureFeed(t, EraPapaya, "../../testdata/papaya-sample.xml"),
@@ -76,7 +76,7 @@ func TestBuildProducesTheExampleCatalogue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	example, err := os.ReadFile("../../testdata/catalogue.example.json")
+	example, err := os.ReadFile("../../testdata/catalog.example.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,6 +89,6 @@ func TestBuildProducesTheExampleCatalogue(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("built catalogue differs from testdata/catalogue.example.json:\n%s", built)
+		t.Errorf("built catalog differs from testdata/catalog.example.json:\n%s", built)
 	}
 }

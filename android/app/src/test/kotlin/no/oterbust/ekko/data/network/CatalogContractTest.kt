@@ -7,14 +7,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 // The same file is parsed by the server's tests, which build it from the sample feeds.
-class CatalogueContractTest {
+class CatalogContractTest {
     private val example =
-        File("../../server/testdata/catalogue.example.json").readText()
+        File("../../server/testdata/catalog.example.json").readText()
 
-    private fun parseExample() = ekkoJson.decodeFromString<CatalogueDto>(example)
+    private fun parseExample() = ekkoJson.decodeFromString<CatalogDto>(example)
 
     @Test
-    fun `parses the example catalogue from the server`() {
+    fun `parses the example catalog from the server`() {
         val episodes = parseExample().episodes
 
         assertEquals(11, episodes.size)
@@ -56,6 +56,6 @@ class CatalogueContractTest {
             }]}
         """.trimIndent()
 
-        assertEquals("rr:x", ekkoJson.decodeFromString<CatalogueDto>(json).episodes.single().id)
+        assertEquals("rr:x", ekkoJson.decodeFromString<CatalogDto>(json).episodes.single().id)
     }
 }

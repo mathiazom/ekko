@@ -11,7 +11,7 @@ Lives in `server/` in this repo.
 - **Rejected:** a hand-written backend — more to maintain for no gain at this scale.
 
 ### PocketBase as a Go framework
-`server/` is our own Go program that embeds PocketBase and adds the catalogue route.
+`server/` is our own Go program that embeds PocketBase and adds the catalog route.
 - **Why:** the feed rules are the most intricate code on the server and need real unit tests;
   Go is PocketBase's documented way to extend it.
 - **Rejected:** JavaScript hooks (`pb_hooks`) — no build step, but the rules would be awkward to
@@ -49,17 +49,17 @@ local, uncommitted files.
 Single user; sign-up closed; no third-party auth. The app pairs once (one-time login, then
 token refresh).
 
-## Episode catalogue
+## Episode catalog
 
-A custom endpoint (`GET /api/catalogue`) fetches both feeds, normalises them and returns one
-JSON catalogue. **Episodes are not stored on the server.** The response is cached in memory
+A custom endpoint (`GET /api/catalog`) fetches both feeds, normalizes them and returns one
+JSON catalog. **Episodes are not stored on the server.** The response is cached in memory
 for ten minutes (and the old one is served if the feeds fail) and carries an ETag, so
-unchanged catalogues cost almost nothing. The target is the same auth as sync; until slice 7
+unchanged catalogs cost almost nothing. The target is the same auth as sync; until slice 7
 the endpoint is open.
 - **Why not store episodes:** a stored copy needs its own sync job and can drift from the
   feeds; with one user, computing on request is cheap.
 - **Assumes:** until auth exists the server is reachable from the home network only. The
-  catalogue contains the feeds' audio URLs, and Papaya's carry a secret token.
+  catalog contains the feeds' audio URLs, and Papaya's carry a secret token.
 - **Revisit if:** fetching the feeds becomes slow or unreliable.
 
 ### The server reads clean feeds; Papaya still needs rules
@@ -74,7 +74,7 @@ specials get their short extra from the title. The tests list the real-world cas
 - **Revisit if:** Papaya starts publishing clean titles, or RR changes again.
 
 ### Compilation episodes are flagged, not dropped
-Papaya's weekly "best of" episodes are marked `compilation: true` in the catalogue, and have
+Papaya's weekly "best of" episodes are marked `compilation: true` in the catalog, and have
 no `extra`. The app stores them, but every query that picks an episode to play skips them. An
 episode is a compilation if its title says "best of", or if it has no date in the title and was
 published on a Friday (the regular episodes come out Monday to Wednesday).

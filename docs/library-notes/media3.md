@@ -8,7 +8,7 @@ Playing media, keeping it alive in the background, and exposing it to the system
 - `ExoPlayer` behind `Player`.
 - `MediaSessionService` with `MediaSession`: the service owns the player.
 - `MediaController` with `SessionToken`: the UI's remote control, built async.
-- `ForwardingPlayer`: changes behaviour for every controller.
+- `ForwardingPlayer`: changes behavior for every controller.
 - `CommandButton`: buttons in the system controls.
 - `Player.Listener`: how to follow what the player does.
 - `MediaSession.Callback`: how the session asks the app for decisions, such as what to resume.

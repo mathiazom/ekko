@@ -15,7 +15,7 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import no.oterbust.ekko.data.db.EkkoDatabase
-import no.oterbust.ekko.data.network.CatalogueApiFactory
+import no.oterbust.ekko.data.network.CatalogApiFactory
 import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.model.Era
 import okhttp3.Cache
@@ -42,7 +42,7 @@ class EpisodeRepositoryTest {
     private lateinit var settings: ServerSettings
     private lateinit var repository: EpisodeRepository
 
-    private val exampleCatalogue = File("../../server/testdata/catalogue.example.json").readText()
+    private val exampleCatalog = File("../../server/testdata/catalog.example.json").readText()
 
     @Before
     fun setUp() {
@@ -60,7 +60,7 @@ class EpisodeRepositoryTest {
         )
         repository = EpisodeRepository(
             database.episodeDao(),
-            CatalogueApiFactory(OkHttpClient()),
+            CatalogApiFactory(OkHttpClient()),
             settings
         )
     }
@@ -72,7 +72,7 @@ class EpisodeRepositoryTest {
         scope.cancel()
     }
 
-    private fun serveCatalogue(body: String = exampleCatalogue) = server.enqueue(
+    private fun serveCatalog(body: String = exampleCatalog) = server.enqueue(
         MockResponse.Builder()
             .addHeader("Content-Type", "application/json")
             .body(body)
@@ -80,9 +80,9 @@ class EpisodeRepositoryTest {
     )
 
     @Test
-    fun `refresh stores the catalogue and the first episode becomes current`() = runBlocking {
+    fun `refresh stores the catalog and the first episode becomes current`() = runBlocking {
         settings.setAddress(server.url("/").toString())
-        serveCatalogue()
+        serveCatalog()
 
         val result = repository.refresh()
 
@@ -93,23 +93,23 @@ class EpisodeRepositoryTest {
         assertEquals(1, current?.number)
         assertEquals(2012, current?.airDate?.year)
         assertNull(current?.extra)
-        assertEquals("/api/catalogue", server.takeRequest().url.encodedPath)
+        assertEquals("/api/catalog", server.takeRequest().url.encodedPath)
     }
 
     @Test
     fun `an address without a trailing slash works too`() = runBlocking {
         settings.setAddress(server.url("/").toString().trimEnd('/'))
-        serveCatalogue()
+        serveCatalog()
 
         assertTrue(repository.refresh().isSuccess)
-        assertEquals("/api/catalogue", server.takeRequest().url.encodedPath)
+        assertEquals("/api/catalog", server.takeRequest().url.encodedPath)
     }
 
     @Test
     fun `refreshing twice does not duplicate or lose episodes`() = runBlocking {
         settings.setAddress(server.url("/").toString())
-        serveCatalogue()
-        serveCatalogue()
+        serveCatalog()
+        serveCatalog()
 
         repository.refresh()
         repository.refresh()
@@ -135,13 +135,13 @@ class EpisodeRepositoryTest {
     @Test
     fun `a failed refresh keeps what is already stored`() = runBlocking {
         settings.setAddress(server.url("/").toString())
-        serveCatalogue()
+        serveCatalog()
         repository.refresh()
 
         server.enqueue(MockResponse.Builder().code(500).build())
         assertTrue(repository.refresh().isFailure)
 
-        serveCatalogue("<html>not the catalogue</html>")
+        serveCatalog("<html>not the catalog</html>")
         assertTrue(repository.refresh().isFailure)
 
         server.close()
@@ -153,25 +153,25 @@ class EpisodeRepositoryTest {
     @Test
     fun `one malformed date fails the whole refresh and stores nothing`() = runBlocking {
         settings.setAddress(server.url("/").toString())
-        serveCatalogue(exampleCatalogue.replace("\"2012-03-19\"", "\"2012-3-19\""))
+        serveCatalog(exampleCatalog.replace("\"2012-03-19\"", "\"2012-3-19\""))
 
         assertTrue(repository.refresh().isFailure)
         assertEquals(0, database.episodeDao().count())
     }
 
     @Test
-    fun `an unchanged catalogue is revalidated with its ETag and still stored`() = runBlocking {
+    fun `an unchanged catalog is revalidated with its ETag and still stored`() = runBlocking {
         val cache = Cache(folder.newFolder("http"), 1_000_000)
         val client = OkHttpClient.Builder().cache(cache).build()
         val cachedRepository =
-            EpisodeRepository(database.episodeDao(), CatalogueApiFactory(client), settings)
+            EpisodeRepository(database.episodeDao(), CatalogApiFactory(client), settings)
         settings.setAddress(server.url("/").toString())
         server.enqueue(
             MockResponse.Builder()
                 .addHeader("Content-Type", "application/json")
                 .addHeader("ETag", "\"v1\"")
                 .addHeader("Cache-Control", "private, no-cache")
-                .body(exampleCatalogue)
+                .body(exampleCatalog)
                 .build()
         )
         server.enqueue(MockResponse.Builder().code(304).addHeader("ETag", "\"v1\"").build())

@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class SkipAsSeekPlayerTest {
-    // A one-item playlist: the real player reports no neighbouring items.
+    // A one-item playlist: the real player reports no neighboring items.
     @OptIn(UnstableApi::class)
     private class OneItemPlayer(var position: Long) : StubPlayer() {
         override fun getCurrentPosition() = position
@@ -66,7 +66,7 @@ class SkipAsSeekPlayerTest {
     }
 
     @Test
-    fun `previous and next are available even without neighbouring items`() {
+    fun `previous and next are available even without neighboring items`() {
         assertTrue(player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS))
         assertTrue(player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
     }

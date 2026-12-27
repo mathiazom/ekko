@@ -25,7 +25,7 @@ class MigrationTest {
     )
 
     @Test
-    fun `migrating from 1 to 2 keeps the catalogue and adds the listening tables`() = runBlocking {
+    fun `migrating from 1 to 2 keeps the catalog and adds the listening tables`() = runBlocking {
         helper.createDatabase(1).apply {
             execSQL(
                 "INSERT INTO EpisodeEntity (id, era, number, airDate, extra, compilation, " +

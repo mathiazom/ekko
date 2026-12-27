@@ -1,4 +1,4 @@
-package catalogue
+package catalog
 
 import "time"
 
@@ -9,9 +9,9 @@ const (
 	EraPapaya Era = "papaya"
 )
 
-// Catalogue is the JSON contract. The example in testdata/catalogue.example.json is
+// Catalog is the JSON contract. The example in testdata/catalog.example.json is
 // the contract by example; the app parses the same file in its tests.
-type Catalogue struct {
+type Catalog struct {
 	Episodes []Episode `json:"episodes"`
 }
 

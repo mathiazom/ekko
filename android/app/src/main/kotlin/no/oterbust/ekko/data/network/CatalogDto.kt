@@ -3,10 +3,10 @@ package no.oterbust.ekko.data.network
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-// The JSON contract, by example: server/testdata/catalogue.example.json.
+// The JSON contract, by example: server/testdata/catalog.example.json.
 
 @Serializable
-data class CatalogueDto(val episodes: List<EpisodeDto>)
+data class CatalogDto(val episodes: List<EpisodeDto>)
 
 @Serializable
 data class EpisodeDto(

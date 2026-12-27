@@ -151,6 +151,6 @@ Update later (new image, same data):
 
 In your reverse proxy, forward a hostname to:  ekko-server  port 8090  (http)
 
-The catalogue has no login yet (it comes with the sync work). Keep the hostname reachable
+The catalog has no login yet (it comes with the sync work). Keep the hostname reachable
 from your home network only until then.
 NEXT

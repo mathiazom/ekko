@@ -5,7 +5,7 @@
 <img src="logo.svg" alt="ekko" width="100"/>
 
 A personal, offline-first Android app for relistening to one podcast, with a small
-self-hosted PocketBase server for the episode catalogue, images and listening progress.
+self-hosted PocketBase server for the episode catalog, images and listening progress.
 
 A learning project, built with Claude Code under the working agreement in `CLAUDE.md`.
 

@@ -15,7 +15,7 @@ here. Fill in as slices land.
 ### Room is the source of truth on the device
 Episodes, listen events, positions and lane state live in Room. Network results are written
 to Room; the UI only reads from Room.
-The catalogue refresh upserts by stable ID and never deletes: an episode the server stops listing
+The catalog refresh upserts by stable ID and never deletes: an episode the server stops listing
 stays stored, because positions and listen events refer to it. A refresh is all-or-nothing.
 
 ### Stable episode ID
@@ -26,14 +26,14 @@ era. Listen events and positions reference this ID, never the running number.
 
 ## Episodes come from our server as JSON
 
-The server reads both feeds, normalises them and serves one JSON catalogue. The app never
-sees the original feeds. See `server.md#episode-catalogue`.
-- **Why:** normalisation (dates, number, era, specials, clean descriptions) lives in one
-  place; one networking stack and one auth for catalogue, images and sync.
+The server reads both feeds, normalizes them and serves one JSON catalog. The app never
+sees the original feeds. See `server.md#episode-catalog`.
+- **Why:** normalization (dates, number, era, specials, clean descriptions) lives in one
+  place; one networking stack and one auth for catalog, images and sync.
 - **Rejected:** a merged RSS feed — moves format quirks into the app and has no place for
   derived fields. Parsing the original feeds in the app — puts feed URLs in a public repo.
 - **Contract:** a synthetic example response lives in the repo
-  (`server/testdata/catalogue.example.json`); server tests produce it and app tests parse it.
+  (`server/testdata/catalog.example.json`); server tests produce it and app tests parse it.
 
 ### The server address is entered in the app
 The address is stored in DataStore, never compiled in. Debug builds take a development
@@ -49,8 +49,8 @@ with none. The first-launch flow (slice 10) is where it is asked for.
 - **Revisit if:** typing an address on first launch is too much friction.
 
 ## Images come from the server
-The photo catalogue is served by the server and cached long on the device.
-- **Why:** the photos aren't ours to redistribute in a public repo; also lets the catalogue
+The photo catalog is served by the server and cached long on the device.
+- **Why:** the photos aren't ours to redistribute in a public repo; also lets the catalog
   change without an app release.
 
 ## Playback
