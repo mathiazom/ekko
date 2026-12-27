@@ -1,0 +1,158 @@
+package no.oterbust.ekko.data
+
+import androidx.room3.withWriteTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import no.oterbust.ekko.data.db.EkkoDatabase
+import no.oterbust.ekko.data.db.EpisodeDao
+import no.oterbust.ekko.data.db.LaneDao
+import no.oterbust.ekko.data.db.LaneEntity
+import no.oterbust.ekko.data.db.active
+import no.oterbust.ekko.data.db.toEpisode
+import no.oterbust.ekko.data.db.toState
+import no.oterbust.ekko.data.db.toStates
+import no.oterbust.ekko.model.Episode
+import no.oterbust.ekko.model.Lane
+import no.oterbust.ekko.model.LaneQueue
+import no.oterbust.ekko.model.QueuedEpisode
+import no.oterbust.ekko.model.TimelineEntry
+import no.oterbust.ekko.model.currentIn
+import no.oterbust.ekko.model.isDetourCandidate
+import no.oterbust.ekko.model.pickDetourStart
+import no.oterbust.ekko.model.unheardResume
+import no.oterbust.ekko.model.upcoming
+
+// For a lane stored without having been switched to: any real switch is later.
+private val neverActivated = Instant.fromEpochMilliseconds(0)
+
+/**
+ * The lanes: which one is active, where each one is, and what follows. The rules are in
+ * model/LaneRules.kt; this reads what they need from Room and writes down what they decide.
+ */
+@Singleton
+class LaneRepository @Inject constructor(
+    private val database: EkkoDatabase,
+    private val lanes: LaneDao,
+    private val episodes: EpisodeDao,
+    private val clock: Clock,
+    private val random: Random
+) {
+    /** The active lane's queue, or null while there is no episode to play. */
+    val queue: Flow<LaneQueue?> =
+        combine(episodes.observeTimeline(), lanes.observeAll(), ::queueFor)
+            // Room emits on any write to a table it reads, also when the queue is the same.
+            .distinctUntilChanged()
+
+    /** Makes [lane] the active one. A detour is rolled anew every time, also when active. */
+    suspend fun switchTo(lane: Lane) {
+        database.withWriteTransaction {
+            val now = clock.now()
+            val timeline = episodes.timeline()
+            val previousLaneEntity = lanes.all().find { it.lane == lane }
+
+            val episodeId = when (lane) {
+                Lane.CHRONOLOGICAL -> currentIn(lane, previousLaneEntity?.toState(), timeline)
+                Lane.UNHEARD -> unheardResume(previousLaneEntity?.toState(), timeline)
+                Lane.DETOUR -> pickDetourStart(timeline, now, random)
+            } ?: return@withWriteTransaction
+
+            lanes.upsert(
+                LaneEntity(
+                    lane = lane,
+                    episodeId = episodeId,
+                    detourStartId = episodeId.takeIf { lane == Lane.DETOUR },
+                    // Still caught up only if the lane hasn't moved.
+                    finished =
+                        previousLaneEntity?.episodeId == episodeId && previousLaneEntity.finished,
+                    activatedAt = now,
+                    updatedAt = now
+                )
+            )
+        }
+    }
+
+    /**
+     * The player has moved on to [nextEpisode], what it was given to play after the current one.
+     * Its lane becomes the active one. Reporting the same move twice is harmless.
+     */
+    suspend fun advanceTo(nextEpisode: QueuedEpisode) {
+        database.withWriteTransaction {
+            val laneEntities = lanes.all()
+            val previousLaneEntity = laneEntities.find { it.lane == nextEpisode.lane }
+            saveLane(
+                nextEpisode,
+                previousLaneEntity,
+                finished = false,
+                // A move into another lane is a switch to it.
+                activatedAt = previousLaneEntity
+                    ?.takeIf { it == laneEntities.active() }
+                    ?.activatedAt
+                    ?: clock.now()
+            )
+        }
+    }
+
+    /** [endedEpisode] ended with nothing queued after it. Which lane is active stays as is. */
+    suspend fun finish(endedEpisode: QueuedEpisode) {
+        database.withWriteTransaction {
+            val previousLaneEntity = lanes.all().find { it.lane == endedEpisode.lane }
+            saveLane(
+                endedEpisode,
+                previousLaneEntity,
+                finished = true,
+                activatedAt = previousLaneEntity?.activatedAt ?: neverActivated
+            )
+        }
+    }
+
+    private suspend fun saveLane(
+        queuedEpisode: QueuedEpisode,
+        previousLaneEntity: LaneEntity?,
+        finished: Boolean,
+        activatedAt: Instant
+    ) {
+        lanes.upsert(
+            LaneEntity(
+                lane = queuedEpisode.lane,
+                episodeId = queuedEpisode.episode.id,
+                detourStartId = previousLaneEntity?.detourStartId,
+                finished = finished,
+                activatedAt = activatedAt,
+                updatedAt = clock.now()
+            )
+        )
+    }
+
+    private suspend fun queueFor(
+        timeline: List<TimelineEntry>,
+        laneEntities: List<LaneEntity>
+    ): LaneQueue? {
+        val now = clock.now()
+        val laneStates = laneEntities.toStates()
+        val lane = laneEntities.active()?.lane ?: Lane.CHRONOLOGICAL
+        val currentEpisodeId = currentIn(lane, laneStates[lane], timeline) ?: return null
+        val currentEpisode = episode(currentEpisodeId) ?: return null
+
+        val nextEpisode = upcoming(lane, currentEpisodeId, laneStates, timeline, now)
+            ?.let { (nextLane, id) -> episode(id)?.let { QueuedEpisode(nextLane, it) } }
+        // Only a detour's entity has a start, so this is null in the other lanes.
+        val detourStartId = laneStates[lane]?.detourStartId
+
+        return LaneQueue(
+            lane = lane,
+            current = currentEpisode,
+            next = nextEpisode,
+            unheardCount = timeline.count { it.isUnheard },
+            detourStartNumber = timeline.find { it.id == detourStartId }?.number,
+            detourAvailable = timeline.any { isDetourCandidate(it, now) }
+        )
+    }
+
+    private suspend fun episode(id: String): Episode? = episodes.find(id)?.toEpisode()
+}

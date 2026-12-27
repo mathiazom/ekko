@@ -40,7 +40,7 @@ RR episodes start at 2 listens, most Papaya episodes at 1, unheard Papaya at 0.
 
 ### Positions expire after two weeks
 Each episode keeps its position, except positions older than two weeks are dropped. The
-current episode's position never expires.
+current episode's position never expires, and that holds for every lane's current episode.
 - **Why:** a half-heard episode from a month ago is effectively unheard; resuming deep in
   it is confusing. Positions "fade away as they're forgotten".
 
@@ -68,13 +68,13 @@ Plays never-heard episodes in order. Shows how many are left. New episodes only 
 count; no notification or hint.
 - **Why:** catching up is an occasional choice, not something to be nagged about.
 
-### Uhørt runs out → back to Kronologisk (tentative)
+### Uhørt runs out → back to Kronologisk
 
 ### Avstikker — "Prøv lykken"
 A detour: a weighted random start, then **sequential** play from there until you switch
 lane. A die rerolls the start.
-- Skips episodes heard in the last **6 months**. Excludes unheard episodes. May go back or
-  forward in time.
+- Skips episodes heard in the last **6 months**. Excludes unheard episodes. Both apply to the
+  random start and to the episodes that follow it. May go back or forward in time.
 - **Why:** sequential after a random start keeps context; sessions are rarely more than two
   ~1-hour episodes. Unheard episodes belong to Uhørt.
 - **Rejected:** shuffling every episode — breaks the references between episodes.

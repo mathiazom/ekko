@@ -26,7 +26,7 @@ class ResumptionCallback(
         isForPlayback: Boolean
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
         val episode = checkNotNull(episodes.currentEpisode.first()) { "No episode to resume" }
-        val saved = listening.savedPosition(episode.id, isCurrent = true)
+        val saved = listening.savedPosition(episode.id)
         MediaSession.MediaItemsWithStartPosition(
             listOf(episode.toMediaItem()),
             0,

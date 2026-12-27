@@ -63,6 +63,8 @@ class PlaybackTrackerTest {
             database.playbackPositionDao(),
             database.listenEventDao(),
             database.listeningSessionDao(),
+            database.laneDao(),
+            database.episodeDao(),
             clock
         )
     }
@@ -130,8 +132,7 @@ class PlaybackTrackerTest {
         clock.now = noon
     }
 
-    private suspend fun saved(): SavedPosition? =
-        repository.savedPosition(EPISODE, isCurrent = true)
+    private suspend fun saved(): SavedPosition? = repository.savedPosition(EPISODE)
 
     private suspend fun listens(): Int = repository.history(EPISODE).first().count
 

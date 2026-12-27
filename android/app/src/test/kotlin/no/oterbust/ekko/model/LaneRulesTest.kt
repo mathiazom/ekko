@@ -1,0 +1,217 @@
+package no.oterbust.ekko.model
+
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private val now = Instant.parse("2026-12-24T12:00:00Z")
+
+private fun unheard(number: Int) = TimelineEntry("e$number", number, 0, null)
+
+private fun heard(number: Int, daysAgo: Int = 400) =
+    TimelineEntry("e$number", number, 1, now - daysAgo.days)
+
+private fun on(lane: Lane, episodeId: String, finished: Boolean = false) =
+    LaneState(lane, episodeId, finished)
+
+class LaneRulesTest {
+    // --- Where a lane is ---
+
+    @Test
+    fun `the chronological lane starts at the first episode, heard or not`() {
+        assertEquals("e1", currentIn(Lane.CHRONOLOGICAL, null, listOf(heard(1), unheard(2))))
+    }
+
+    @Test
+    fun `the unheard lane starts at the first episode never heard`() {
+        val timeline = listOf(heard(1), unheard(2), unheard(3))
+
+        assertEquals("e2", currentIn(Lane.UNHEARD, null, timeline))
+    }
+
+    @Test
+    fun `a detour that was never rolled is nowhere`() {
+        assertNull(currentIn(Lane.DETOUR, null, listOf(heard(1))))
+    }
+
+    @Test
+    fun `an empty timeline has no current episode`() {
+        for (lane in Lane.entries) assertNull(currentIn(lane, null, emptyList()))
+    }
+
+    @Test
+    fun `a lane stays on its stored episode, even once that has been heard`() {
+        val timeline = listOf(heard(1), heard(2, daysAgo = 0), unheard(3))
+
+        for (lane in Lane.entries) {
+            assertEquals("e2", currentIn(lane, on(lane, "e2"), timeline))
+        }
+    }
+
+    @Test
+    fun `a finished chronological marker moves on once there is a newer episode`() {
+        val marker = on(Lane.CHRONOLOGICAL, "e2", finished = true)
+
+        assertEquals("e2", currentIn(Lane.CHRONOLOGICAL, marker, listOf(heard(1), heard(2))))
+        assertEquals(
+            "e3",
+            currentIn(Lane.CHRONOLOGICAL, marker, listOf(heard(1), heard(2), unheard(3)))
+        )
+    }
+
+    // A change to the server's compilation rule can take a stored episode out of the timeline.
+    @Test
+    fun `a marker that is no longer in the timeline stays put, finished or not`() {
+        val timeline = listOf(heard(1), heard(3))
+
+        for (finished in listOf(false, true)) {
+            val marker = on(Lane.CHRONOLOGICAL, "e2", finished)
+            assertEquals("e2", currentIn(Lane.CHRONOLOGICAL, marker, timeline))
+        }
+    }
+
+    // --- Switching to the unheard lane ---
+
+    @Test
+    fun `the unheard lane picks up where it was left`() {
+        val timeline = listOf(unheard(1), unheard(2), unheard(3))
+
+        assertEquals("e2", unheardResume(on(Lane.UNHEARD, "e2"), timeline))
+    }
+
+    @Test
+    fun `it moves past an episode that has been heard in the meantime`() {
+        val timeline = listOf(unheard(1), heard(2), unheard(3))
+
+        assertEquals("e3", unheardResume(on(Lane.UNHEARD, "e2"), timeline))
+    }
+
+    @Test
+    fun `it goes back to earlier unheard episodes when none are left after it`() {
+        val timeline = listOf(unheard(1), unheard(2), heard(3))
+
+        // In order, so the earliest of them.
+        assertEquals("e1", unheardResume(on(Lane.UNHEARD, "e3"), timeline))
+    }
+
+    @Test
+    fun `there is nothing to resume when everything is heard`() {
+        assertNull(unheardResume(null, listOf(heard(1), heard(2))))
+        assertNull(unheardResume(on(Lane.UNHEARD, "e1"), listOf(heard(1), heard(2))))
+    }
+
+    // --- What plays next ---
+
+    private fun next(
+        lane: Lane,
+        episodeId: String,
+        timeline: List<TimelineEntry>,
+        marker: String? = null
+    ): Upcoming? {
+        val states = listOfNotNull(marker?.let { on(Lane.CHRONOLOGICAL, it) })
+            .associateBy { it.lane }
+        return upcoming(lane, episodeId, states, timeline, now)
+    }
+
+    @Test
+    fun `the chronological lane takes the next episode, heard or not`() {
+        val timeline = listOf(heard(1), heard(2, daysAgo = 0), unheard(3))
+
+        assertEquals(
+            Upcoming(Lane.CHRONOLOGICAL, "e2"),
+            next(Lane.CHRONOLOGICAL, "e1", timeline)
+        )
+    }
+
+    @Test
+    fun `nothing follows the newest episode in the chronological lane`() {
+        assertNull(next(Lane.CHRONOLOGICAL, "e2", listOf(heard(1), unheard(2))))
+    }
+
+    @Test
+    fun `the unheard lane skips what has been heard`() {
+        val timeline = listOf(unheard(1), heard(2), unheard(3))
+
+        assertEquals(Upcoming(Lane.UNHEARD, "e3"), next(Lane.UNHEARD, "e1", timeline))
+    }
+
+    @Test
+    fun `when the unheard run out, the chronological marker is next`() {
+        val timeline = listOf(heard(1), heard(2), unheard(3))
+
+        assertEquals(
+            Upcoming(Lane.CHRONOLOGICAL, "e2"),
+            next(Lane.UNHEARD, "e3", timeline, marker = "e2")
+        )
+    }
+
+    @Test
+    fun `a marker on the episode just played is passed over`() {
+        val timeline = listOf(heard(1), unheard(2), heard(3))
+
+        assertEquals(
+            Upcoming(Lane.CHRONOLOGICAL, "e3"),
+            next(Lane.UNHEARD, "e2", timeline, marker = "e2")
+        )
+    }
+
+    @Test
+    fun `a detour plays on in order, past unheard and recently heard episodes`() {
+        val timeline = listOf(heard(1), unheard(2), heard(3, daysAgo = 30), heard(4))
+
+        assertEquals(Upcoming(Lane.DETOUR, "e4"), next(Lane.DETOUR, "e1", timeline))
+    }
+
+    @Test
+    fun `a detour that runs out hands over to the chronological marker`() {
+        val timeline = listOf(heard(1), heard(2), unheard(3))
+
+        assertEquals(
+            Upcoming(Lane.CHRONOLOGICAL, "e1"),
+            next(Lane.DETOUR, "e2", timeline, marker = "e1")
+        )
+    }
+
+    // --- Detours ---
+
+    @Test
+    fun `a detour only plays what was heard more than six months ago`() {
+        assertTrue(isDetourCandidate(heard(1, daysAgo = 184), now))
+        assertFalse(isDetourCandidate(heard(1, daysAgo = 182), now))
+        assertFalse(isDetourCandidate(unheard(1), now))
+    }
+
+    @Test
+    fun `there is no detour start without candidates`() {
+        val timeline = listOf(unheard(1), heard(2, daysAgo = 10))
+
+        assertNull(pickDetourStart(timeline, now, Random(1)))
+        assertNull(pickDetourStart(emptyList(), now, Random(1)))
+    }
+
+    @Test
+    fun `only candidates are picked`() {
+        val timeline = listOf(unheard(1), heard(2), heard(3, daysAgo = 10))
+        val random = Random(1)
+
+        repeat(100) { assertEquals("e2", pickDetourStart(timeline, now, random)) }
+    }
+
+    @Test
+    fun `the chance of being picked grows with the time since last heard`() {
+        // Heard 200 and 800 days ago: the second should be picked four times in five.
+        val timeline = listOf(heard(1, daysAgo = 200), heard(2, daysAgo = 800))
+        val random = Random(1)
+        val draws = 10_000
+
+        val picks = List(draws) { pickDetourStart(timeline, now, random) }
+
+        assertEquals(0.8, picks.count { it == "e2" } / draws.toDouble(), 0.02)
+        assertEquals(draws, picks.count { it == "e1" || it == "e2" })
+    }
+}

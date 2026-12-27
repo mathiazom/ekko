@@ -123,7 +123,7 @@ class PlaybackTracker(
     private fun rewindOnResume() {
         val episodeId = player.currentEpisodeId ?: return
         scope.launch {
-            val position = repository.savedPosition(episodeId, isCurrent = true) ?: return@launch
+            val position = repository.savedPosition(episodeId) ?: return@launch
             val rewind = rewindFor(clock.now() - position.updatedAt)
             player.seekTo(maxOf(0, (position.position - rewind).inWholeMilliseconds))
         }

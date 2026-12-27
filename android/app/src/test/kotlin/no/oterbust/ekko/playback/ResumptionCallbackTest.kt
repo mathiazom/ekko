@@ -70,6 +70,8 @@ class ResumptionCallbackTest {
             database.playbackPositionDao(),
             database.listenEventDao(),
             database.listeningSessionDao(),
+            database.laneDao(),
+            database.episodeDao(),
             clock
         )
         val settings = ServerSettings(

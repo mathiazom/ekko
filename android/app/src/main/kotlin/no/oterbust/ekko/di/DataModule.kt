@@ -13,9 +13,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlin.random.Random
 import kotlin.time.Clock
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeDao
+import no.oterbust.ekko.data.db.LaneDao
 import no.oterbust.ekko.data.db.ListenEventDao
 import no.oterbust.ekko.data.db.ListeningSessionDao
 import no.oterbust.ekko.data.db.PlaybackPositionDao
@@ -50,6 +52,12 @@ object DataModule {
 
     @Provides
     fun clock(): Clock = Clock.System
+
+    @Provides
+    fun random(): Random = Random.Default
+
+    @Provides
+    fun laneDao(database: EkkoDatabase): LaneDao = database.laneDao()
 
     @Provides
     @Singleton

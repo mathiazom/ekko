@@ -47,4 +47,24 @@ class MigrationTest {
         }
         migrated.close()
     }
+
+    @Test
+    fun `migrating from 2 to 3 keeps positions and adds the lane table`() = runBlocking {
+        helper.createDatabase(2).apply {
+            execSQL(
+                "INSERT INTO PlaybackPositionEntity (episodeId, positionMs, updatedAt) " +
+                    "VALUES ('rr:e1', 1000, 0)"
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(3)
+
+        migrated.prepare("SELECT episodeId FROM PlaybackPositionEntity").use {
+            assertTrue(it.step())
+            assertEquals("rr:e1", it.getText(0))
+        }
+        migrated.prepare("SELECT COUNT(*) FROM LaneEntity").use { assertTrue(it.step()) }
+        migrated.close()
+    }
 }

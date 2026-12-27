@@ -66,7 +66,7 @@ class MainViewModel @Inject constructor(
         // while the session keeps playing in the background and must keep following the repository.
         viewModelScope.launch {
             repository.currentEpisode.filterNotNull().collect { episode ->
-                val saved = listening.savedPosition(episode.id, isCurrent = true)
+                val saved = listening.savedPosition(episode.id)
                 playback.setEpisode(episode, saved?.position ?: Duration.ZERO)
             }
         }

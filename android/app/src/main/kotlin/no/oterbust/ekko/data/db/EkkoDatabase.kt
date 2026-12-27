@@ -10,11 +10,13 @@ import androidx.room3.RoomDatabase
         EpisodeEntity::class,
         PlaybackPositionEntity::class,
         ListenEventEntity::class,
-        ListeningSessionEntity::class
+        ListeningSessionEntity::class,
+        LaneEntity::class
     ],
-    version = 2,
+    version = 3,
     autoMigrations = [
-        AutoMigration(from = 1, to = 2)
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3)
     ]
 )
 @ColumnTypeConverters(Converters::class)
@@ -26,4 +28,6 @@ abstract class EkkoDatabase : RoomDatabase() {
     abstract fun listenEventDao(): ListenEventDao
 
     abstract fun listeningSessionDao(): ListeningSessionDao
+
+    abstract fun laneDao(): LaneDao
 }

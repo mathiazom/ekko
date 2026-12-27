@@ -3,8 +3,10 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** none open. Slice 3 (positions and listening) is finished; the next one
-  has not been started.
+- **Current slice:** 4, lanes. Design agreed: the lane's current and next episode form a
+  two-item player playlist; history for testing comes from a debug-only seed. Round 1 (rules
+  and data) is done; nothing on screen uses the lanes yet.
+  Round 2 is playback, the lane control and the seed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
