@@ -17,6 +17,7 @@ Episodes, listen events, positions and lane state live in Room. Network results 
 to Room; the UI only reads from Room.
 The catalog refresh upserts by stable ID and never deletes: an episode the server stops listing
 stays stored, because positions and listen events refer to it. A refresh is all-or-nothing.
+- **Revisit if:** episodes removed from a feed keep turning up in the lanes.
 
 ### Stable episode ID
 Every episode has an ID derived from its feed's own unique identifier, prefixed with the

@@ -64,26 +64,28 @@ bookmark.
   through everything is the simplest way to avoid repeats and maximize variety.
 
 ### The episode you are on is never swapped out
-Only picking a lane changes it. A caught up Kronologisk moves on when a new episode arrives,
-but once you play or seek in the ended episode again, the new one is queued after it instead.
+Only picking a lane changes it; anything the app does on its own leaves it alone.
+- **Why:** having what you are listening to replaced is never wanted.
 
 ### Uhørt — catch-up
 Plays never-heard episodes in order. Shows how many are left. New episodes only change the
 count; no notification or hint.
 - **Why:** catching up is an occasional choice, not something to be nagged about.
 
-### Uhørt runs out → back to Kronologisk
-
 ### Avstikker — "Prøv lykken"
 A detour: a weighted random start, then **sequential** play from there until you switch
 lane. A die rerolls the start.
-- Skips episodes heard in the last **6 months**. Excludes unheard episodes. Both apply to the
-  random start and to the episodes that follow it. May go back or forward in time.
+- Skips unheard episodes, which belong to Uhørt, and those heard in the last **6 months**, both
+  at the start and along the way. May go back or forward in time.
 - **Why:** sequential after a random start keeps context; sessions are rarely more than two
-  ~1-hour episodes. Unheard episodes belong to Uhørt.
+  ~1-hour episodes.
 - **Rejected:** shuffling every episode — breaks the references between episodes.
-- **Open:** the exact weighting. Ideas: weight by time since last heard; generate several
-  candidates and keep the best.
+
+### The detour start favors what was heard longest ago (tentative)
+An episode's chance is proportional to the time since it was last heard.
+- **Why:** the simplest weighting that moves away from the familiar.
+- **Rejected:** picking the best of several random candidates — one more number to tune.
+- **Revisit if:** detours keep landing in the same years, or feel too familiar.
 
 ### No "Neste" button
 There's no skip-to-next-episode control.
