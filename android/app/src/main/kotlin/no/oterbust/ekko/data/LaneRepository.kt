@@ -98,6 +98,19 @@ class LaneRepository @Inject constructor(
         }
     }
 
+    /**
+     * [episode] is being listened to again. A lane that was caught up on it stays there, so
+     * that a new episode is queued after it instead of replacing it.
+     */
+    suspend fun listenAgain(episode: QueuedEpisode) {
+        database.withWriteTransaction {
+            val caughtUpLaneEntity = lanes.all().find {
+                it.lane == episode.lane && it.episodeId == episode.episode.id && it.finished
+            } ?: return@withWriteTransaction
+            lanes.upsert(caughtUpLaneEntity.copy(finished = false, updatedAt = clock.now()))
+        }
+    }
+
     /** [endedEpisode] ended with nothing queued after it. Which lane is active stays as is. */
     suspend fun finish(endedEpisode: QueuedEpisode) {
         database.withWriteTransaction {

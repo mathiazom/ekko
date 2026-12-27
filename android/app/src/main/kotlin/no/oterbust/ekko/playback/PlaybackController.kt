@@ -12,18 +12,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import javax.inject.Inject
-import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import no.oterbust.ekko.model.Episode
 
 private const val TAG = "PlaybackController"
 
 private val stateEvents = intArrayOf(
     Player.EVENT_IS_PLAYING_CHANGED,
     Player.EVENT_PLAYBACK_STATE_CHANGED,
-    Player.EVENT_POSITION_DISCONTINUITY
+    Player.EVENT_POSITION_DISCONTINUITY,
+    Player.EVENT_MEDIA_ITEM_TRANSITION
 )
 
 class PlaybackController @Inject constructor(@ApplicationContext private val context: Context) {
@@ -32,8 +31,6 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
-    private var episode: Episode? = null
-    private var startPosition = Duration.ZERO
 
     fun connect() {
         val future = MediaController.Builder(
@@ -61,25 +58,7 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
 
     private fun onConnected(connected: MediaController) {
         controller = connected
-        episode?.let { load(connected, it, startPosition) }
         refresh()
-    }
-
-    fun setEpisode(episode: Episode, startPosition: Duration) {
-        this.episode = episode
-        this.startPosition = startPosition
-        controller?.let { load(it, episode, startPosition) }
-    }
-
-    private fun load(controller: MediaController, episode: Episode, startPosition: Duration) {
-        // A new connection after rotation or process restart finds the service still holding this
-        // episode, perhaps playing it. Loading it again would restart it.
-        if (controller.currentEpisodeId == episode.id) return
-        // "Current" is only a placeholder until lanes exist (slice 4), and a
-        // refresh can change it. Never swap the episode under a listener.
-        if (controller.isPlaying) return
-        controller.setMediaItem(episode.toMediaItem(), startPosition.inWholeMilliseconds)
-        controller.prepare()
     }
 
     fun togglePlayPause() {
@@ -102,7 +81,6 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         controller = null
-        episode = null
         _state.value = PlaybackUiState()
     }
 }

@@ -10,11 +10,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import no.oterbust.ekko.data.db.EkkoDatabase
+import no.oterbust.ekko.data.db.toEpisode
 import no.oterbust.ekko.data.network.CatalogApiFactory
 import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.model.Era
@@ -80,14 +80,14 @@ class EpisodeRepositoryTest {
     )
 
     @Test
-    fun `refresh stores the catalog and the first episode becomes current`() = runBlocking {
+    fun `refresh stores the catalog`() = runBlocking {
         settings.setAddress(server.url("/").toString())
         serveCatalog()
 
         val result = repository.refresh()
 
         assertTrue(result.isSuccess)
-        val current = repository.currentEpisode.first()
+        val current = database.episodeDao().find("rr:r-2012-03-19")?.toEpisode()
         assertEquals("rr:r-2012-03-19", current?.id)
         assertEquals(Era.RR, current?.era)
         assertEquals(1, current?.number)

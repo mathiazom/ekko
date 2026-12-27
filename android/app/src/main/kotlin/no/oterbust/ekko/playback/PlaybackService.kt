@@ -14,7 +14,7 @@ import javax.inject.Inject
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import no.oterbust.ekko.R
-import no.oterbust.ekko.data.EpisodeRepository
+import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.di.ApplicationScope
 
@@ -23,7 +23,7 @@ const val SEEK_INCREMENT_MS = 30_000L
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
-    @Inject lateinit var episodes: EpisodeRepository
+    @Inject lateinit var lanes: LaneRepository
 
     @Inject lateinit var listening: ListeningRepository
 
@@ -35,6 +35,7 @@ class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private var tracker: PlaybackTracker? = null
+    private var queueSync: QueueSync? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -45,6 +46,8 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        queueSync?.release()
+        queueSync = null
         tracker?.release()
         tracker = null
         mediaSession?.run {
@@ -66,10 +69,16 @@ class PlaybackService : MediaSessionService() {
             .setSeekBackIncrementMs(SEEK_INCREMENT_MS)
             .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .setHandleAudioBecomingNoisy(true)
+            // The next episode is queued paused (docs/product.md#continue-only-with-a-sleep-timer).
+            .setPauseAtEndOfMediaItems(true)
             .build()
+        // The tracker listens first: it must read where an episode ended before QueueSync
+        // moves the player on.
         tracker = PlaybackTracker(player, listening, clock, scope).also(player::addListener)
+        queueSync = QueueSync(player, lanes, listening, clock, scope) { it.toMediaItem(this) }
+            .also(QueueSync::start)
         return MediaSession.Builder(this, SkipAsSeekPlayer(player))
-            .setCallback(ResumptionCallback(episodes, listening, scope))
+            .setCallback(ResumptionCallback(lanes, listening, scope) { it.toMediaItem(this) })
             .setMediaButtonPreferences(skipButtons())
             .build()
     }

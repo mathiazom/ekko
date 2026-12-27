@@ -3,15 +3,14 @@ package no.oterbust.ekko.playback
 import android.content.Context
 import android.os.Bundle
 import androidx.annotation.OptIn
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.util.concurrent.ListenableFuture
-import java.io.File
 import java.time.LocalDate
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -24,22 +23,18 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import no.oterbust.ekko.data.EpisodeRepository
+import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.data.TestClock
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeEntity
-import no.oterbust.ekko.data.network.CatalogApiFactory
-import no.oterbust.ekko.data.settings.ServerSettings
-import okhttp3.OkHttpClient
+import no.oterbust.ekko.data.episodeEntity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -47,9 +42,6 @@ import org.robolectric.RobolectricTestRunner
 @kotlin.OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ResumptionCallbackTest {
-    @get:Rule
-    val folder = TemporaryFolder()
-
     private val dispatcher = StandardTestDispatcher()
     private val noon = Instant.parse("2026-12-24T12:00:00Z")
     private val clock = TestClock(noon)
@@ -74,15 +66,19 @@ class ResumptionCallbackTest {
             database.episodeDao(),
             clock
         )
-        val settings = ServerSettings(
-            PreferenceDataStoreFactory.create { File(folder.root, "settings.preferences_pb") }
+        val lanes = LaneRepository(
+            database,
+            database.laneDao(),
+            database.episodeDao(),
+            clock,
+            Random(1)
         )
-        val episodes =
-            EpisodeRepository(database.episodeDao(), CatalogApiFactory(OkHttpClient()), settings)
         session = MediaSession.Builder(context, ScriptedPlayer(duration = 1.hours)).build()
         // Like the application scope: a failed answer must not take the scope down with it.
         callback =
-            ResumptionCallback(episodes, listening, CoroutineScope(SupervisorJob() + dispatcher))
+            ResumptionCallback(lanes, listening, CoroutineScope(SupervisorJob() + dispatcher)) {
+                it.toMediaItem(it.lane.name)
+            }
     }
 
     @After
@@ -165,5 +161,13 @@ class ResumptionCallbackTest {
         val answer = resume()
 
         assertThrows(Exception::class.java) { answer.get() }
+    }
+
+    @Test
+    fun `the next episode is loaded along with the current one`() = runTest(dispatcher) {
+        storeEpisode()
+        database.episodeDao().upsertAll(listOf(episodeEntity(2)))
+
+        assertEquals(listOf("rr:e1", "rr:e2"), resume().get().mediaItems.map { it.mediaId })
     }
 }

@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import no.oterbust.ekko.debug.DebugActions
 import no.oterbust.ekko.ui.main.MainScreen
 import no.oterbust.ekko.ui.main.MainViewModel
 import no.oterbust.ekko.ui.theme.EkkoTheme
@@ -35,7 +36,9 @@ class MainActivity : ComponentActivity() {
                     onPlayPause = viewModel::togglePlayPause,
                     onSeekBack = viewModel::seekBack,
                     onSeekForward = viewModel::seekForward,
-                    onSaveAddress = viewModel::saveAddress
+                    onSwitchLane = viewModel::switchLane,
+                    onSaveAddress = viewModel::saveAddress,
+                    debugActions = { DebugActions() }
                 )
             }
         }

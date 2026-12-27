@@ -1,23 +1,35 @@
 package no.oterbust.ekko.playback
 
+import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import no.oterbust.ekko.model.Episode
+import no.oterbust.ekko.R
+import no.oterbust.ekko.model.Lane
+import no.oterbust.ekko.model.QueuedEpisode
 import no.oterbust.ekko.model.dateText
 import no.oterbust.ekko.model.weekdayText
 
-fun Episode.toMediaItem(): MediaItem = MediaItem.Builder()
-    .setUri(audioUrl)
-    .setMediaId(id)
+fun QueuedEpisode.toMediaItem(laneName: String): MediaItem = MediaItem.Builder()
+    .setUri(episode.audioUrl)
+    .setMediaId(episode.id)
     .setMediaMetadata(
         MediaMetadata.Builder()
-            .setTitle("${airDate.weekdayText()} ${airDate.dateText()}")
+            .setTitle("${episode.airDate.weekdayText()} ${episode.airDate.dateText()}")
             // The system media controls show title and artist, not subtitle.
-            .setArtist("#$number")
+            .setArtist("#${episode.number} · $laneName")
             .build()
     )
     .build()
+
+fun QueuedEpisode.toMediaItem(context: Context): MediaItem =
+    toMediaItem(context.getString(lane.nameRes()))
+
+fun Lane.nameRes(): Int = when (this) {
+    Lane.CHRONOLOGICAL -> R.string.lane_chronological
+    Lane.UNHEARD -> R.string.lane_unheard
+    Lane.DETOUR -> R.string.lane_detour
+}
 
 /** The episode the player holds; [toMediaItem] sets its id as the media id. */
 val Player.currentEpisodeId: String?

@@ -19,6 +19,7 @@ import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.ListenEventEntity
 import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.QueuedEpisode
+import no.oterbust.ekko.model.queuedCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -308,6 +309,19 @@ class LaneRepositoryTest {
 
         assertEquals("rr:e3", current())
     }
+
+    @Test
+    fun `listening again keeps a caught up lane on the episode when a new one arrives`() =
+        runBlocking {
+            store(1)
+            endCurrent()
+
+            repository.listenAgain(queue().queuedCurrent)
+            store(2)
+
+            assertEquals("rr:e1", current())
+            assertEquals(Lane.CHRONOLOGICAL to "rr:e2", next())
+        }
 
     // Sync (slice 8) decides which write wins by when the device made it.
     @Test

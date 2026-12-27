@@ -41,3 +41,9 @@ data class LaneQueue(
     val detourStartNumber: Int?,
     val detourAvailable: Boolean
 )
+
+/** The current episode, as something a player can be given. */
+val LaneQueue.queuedCurrent: QueuedEpisode get() = QueuedEpisode(lane, current)
+
+/** What the player should hold: the current episode, then the next one if there is one. */
+val LaneQueue.playlist: List<QueuedEpisode> get() = listOfNotNull(queuedCurrent, next)

@@ -63,6 +63,10 @@ bookmark.
 - **Why:** sequential play suits a show that references earlier episodes, and one pass
   through everything is the simplest way to avoid repeats and maximize variety.
 
+### The episode you are on is never swapped out
+Only picking a lane changes it. A caught up Kronologisk moves on when a new episode arrives,
+but once you play or seek in the ended episode again, the new one is queued after it instead.
+
 ### Uhørt — catch-up
 Plays never-heard episodes in order. Shows how many are left. New episodes only change the
 count; no notification or hint.

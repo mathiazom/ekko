@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import no.oterbust.ekko.R
 import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.Era
+import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.ListenHistory
 import no.oterbust.ekko.model.dateText
 import no.oterbust.ekko.model.monthText
@@ -42,7 +43,9 @@ fun MainScreen(
     onPlayPause: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
-    onSaveAddress: (String) -> Unit
+    onSwitchLane: (Lane) -> Unit,
+    onSaveAddress: (String) -> Unit,
+    debugActions: @Composable () -> Unit = {}
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -50,8 +53,9 @@ fun MainScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
             modifier = Modifier.padding(16.dp)
         ) {
-            if (state.episode != null) {
-                EpisodeHeader(state.episode, state.history)
+            if (state.queue != null) {
+                LaneControl(state.queue, onSwitch = onSwitchLane)
+                EpisodeHeader(state.queue.current, state.history)
             } else {
                 NoEpisode(
                     loadFailed = state.loadFailed,
@@ -65,6 +69,7 @@ fun MainScreen(
                 onSeekBack = onSeekBack,
                 onSeekForward = onSeekForward
             )
+            debugActions()
         }
     }
 }

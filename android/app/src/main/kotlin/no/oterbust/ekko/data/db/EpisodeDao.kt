@@ -21,11 +21,6 @@ interface EpisodeDao {
     @Upsert
     suspend fun upsertAll(episodes: List<EpisodeEntity>)
 
-    // Until lanes exist (slice 4), "current" means the first episode in the
-    // timeline: the lowest number, skipping compilations. null while there is no such episode.
-    @Query("SELECT * FROM episodeentity WHERE compilation = 0 ORDER BY number, id LIMIT 1")
-    fun observeCurrent(): Flow<EpisodeEntity?>
-
     @Query("SELECT * FROM episodeentity WHERE id = :id")
     suspend fun find(id: String): EpisodeEntity?
 

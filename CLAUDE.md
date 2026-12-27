@@ -36,6 +36,8 @@ The UI reference is `docs/design/prototype.html`.
 
 - `// TODO(human): <task>` plus a hint naming the concept or the library type to look at
   and a link to the official docs. Never the answer.
+- Indent the continuation lines of a multi-line TODO (`//  like this`), or the IDE only
+  highlights the first.
 - Gaps of 3–30 lines, only where code touches a library or encodes a rule. Never boilerplate.
 - Surrounding code compiles, or fails with one obvious error at the gap.
 - After creating gaps, stop and wait.

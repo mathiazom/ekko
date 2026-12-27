@@ -60,11 +60,22 @@ The photo catalog is served by the server and cached long on the device.
 It turns previous/next into seek back/forward and reports them as always available. The
 notification also shows skip-30 buttons, set as media button preferences.
 - **Why:** headphones, the notification and the system are separate controllers of the
-  session, and their commands only reach the session's player. With a one-item playlist
-  ExoPlayer reports no previous/next, and controllers then hide the buttons or ignore the keys.
+  session, and their commands only reach the session's player. With no item before or after,
+  ExoPlayer reports no previous/next, and controllers then hide the buttons or ignore the keys;
+  with one, "next" would leave the episode.
 - **Rejected:** handling it in the app's controller — it only sees the app's own commands.
 - **Revisit if:** a Media3 release changes `ForwardingPlayer` or the button-preference APIs;
   both are `@UnstableApi`, so a Renovate bump would fail to compile.
+
+### The player holds the current and the next episode
+The service's `QueueSync` collects the active lane's queue from Room and makes the player's
+playlist match it. The player pauses at the end of each item, and moving to the next one moves
+the lane. The screen changes lanes by writing to Room, never by giving the player an episode.
+- **Why:** an episode ends and the next is queued with no UI alive, and the playlist already
+  does the queueing.
+- **Rejected:** one item, swapped when it ends — rebuilds the playlist by hand. Media3 custom
+  session commands for lane changes — only needed if headphones or the notification switch lanes.
+- **Revisit if:** something other than the screen needs to switch lanes.
 
 ### The playback service saves, not the UI
 `PlaybackTracker` listens to the session's player and writes positions, listen events and

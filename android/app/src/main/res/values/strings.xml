@@ -16,4 +16,12 @@
     <string name="era_papaya">Papaya</string>
     <string name="playback_skip_back">30 sekunder tilbake</string>
     <string name="playback_skip_forward">30 sekunder frem</string>
+    <string name="lane_chronological">Kronologisk</string>
+    <string name="lane_unheard">Uhørt</string>
+    <string name="lane_detour">Avstikker</string>
+    <string name="lane_chronological_subtitle">hovedløpet</string>
+    <string name="lane_unheard_subtitle">%1$d igjen</string>
+    <string name="lane_detour_subtitle">fra #%1$d</string>
+    <string name="lane_unheard_button">Uhørt, %1$d igjen</string>
+    <string name="lane_reroll">Prøv lykken igjen</string>
 </resources>

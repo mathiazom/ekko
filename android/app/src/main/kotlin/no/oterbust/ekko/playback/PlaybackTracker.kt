@@ -1,8 +1,10 @@
 package no.oterbust.ekko.playback
 
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -57,6 +59,7 @@ class PlaybackTracker(
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onPositionDiscontinuity(
         oldPosition: Player.PositionInfo,
         newPosition: Player.PositionInfo,
@@ -64,17 +67,27 @@ class PlaybackTracker(
     ) {
         // The player is already at the new position, so a session ends where the jump left from.
         val left = oldPosition.positionMs.milliseconds
+        val leftEpisodeId = oldPosition.mediaItem?.mediaId
         when (reason) {
             Player.DISCONTINUITY_REASON_SEEK -> {
-                saveProgress()
+                // A seek to another item moves on from a finished episode, and must not touch
+                // the saved position of the next one.
+                if (leftEpisodeId == newPosition.mediaItem?.mediaId) saveProgress()
                 endSession(left)
                 if (player.isPlaying) startSession()
             }
 
             // The episode was swapped out; onMediaItemTransition starts on the next one.
-            Player.DISCONTINUITY_REASON_REMOVE -> endSession(left)
+            Player.DISCONTINUITY_REASON_REMOVE -> {
+                // A session, not player.isPlaying, says whether the old episode was being
+                // heard: the player is already buffering the new one.
+                if (leftEpisodeId != null && session != null && !listenRecorded) {
+                    scope.launch { repository.savePosition(leftEpisodeId, left) }
+                }
+                endSession(left)
+            }
 
-            // No playlist or ads here, so the other reasons never leave the stretch being heard.
+            // No ads or gapless auto-advance, so the other reasons never leave what is being heard.
             else -> Unit
         }
     }
@@ -124,6 +137,8 @@ class PlaybackTracker(
         val episodeId = player.currentEpisodeId ?: return
         scope.launch {
             val position = repository.savedPosition(episodeId) ?: return@launch
+            // Another episode may have been loaded while the position was read.
+            if (player.currentEpisodeId != episodeId) return@launch
             val rewind = rewindFor(clock.now() - position.updatedAt)
             player.seekTo(maxOf(0, (position.position - rewind).inWholeMilliseconds))
         }

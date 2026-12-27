@@ -476,6 +476,8 @@ class PlaybackTrackerTest {
         val next = MediaItem.Builder().setMediaId("rr:e2").setUri("https://a.example.test/e2")
         player.setMediaItem(next.build())
         settle()
+        player.ready()
+        settle()
         listenFor(2.minutes)
         pause()
 
@@ -511,5 +513,93 @@ class PlaybackTrackerTest {
             listOf(Duration.ZERO to 1.minutes, 30.minutes to 31.minutes),
             heardRanges()
         )
+    }
+
+    @Test
+    fun `a rewind that is overtaken by another episode leaves that one alone`() = test {
+        savedEarlier(10.minutes, ago = 2.days)
+        load(at = 10.minutes)
+
+        // Swapped before the saved position of the first episode has been read.
+        player.play()
+        player.setMediaItem(item(2))
+        settle()
+
+        assertEquals(Duration.ZERO, position())
+    }
+
+    private fun item(number: Int) = MediaItem.Builder()
+        .setMediaId("rr:e$number")
+        .setUri("https://a.example.test/e$number")
+        .build()
+
+    /** The episode and the one after it, as the service loads them. */
+    private fun TestScope.loadTwo() {
+        player.setMediaItems(listOf(item(1), item(2)))
+        player.prepare()
+        settle()
+    }
+
+    @Test
+    fun `switching episode while playing saves where the old one was`() = test {
+        load()
+        play()
+        playTo(3.minutes)
+
+        player.setMediaItem(item(2))
+        settle()
+
+        assertEquals(3.minutes, repository.savedPosition(EPISODE)?.position)
+    }
+
+    @Test
+    fun `switching episode while paused keeps the time of the pause`() = test {
+        load()
+        play()
+        playTo(3.minutes)
+        pause()
+        clock.now = noon + 1.hours
+
+        player.setMediaItem(item(2))
+        settle()
+
+        assertEquals(SavedPosition(3.minutes, noon), saved())
+    }
+
+    @Test
+    fun `moving on to the next item writes no position for either`() = test {
+        clock.now = noon - 2.hours
+        repository.savePosition("rr:e2", 10.minutes)
+        clock.now = noon
+        loadTwo()
+        play()
+        player.endItem()
+        settle()
+
+        player.seekTo(1, 10.minutes.inWholeMilliseconds)
+        settle()
+
+        assertEquals(
+            SavedPosition(10.minutes, noon - 2.hours),
+            repository.savedPosition("rr:e2")
+        )
+        assertNull(saved())
+        assertEquals(1, listens())
+    }
+
+    @Test
+    fun `jumping to another item while playing ends one session and starts one`() = test {
+        loadTwo()
+        play()
+        playTo(1.minutes)
+        listenFor(1.minutes)
+
+        player.seekTo(1, 0)
+        settle()
+        listenFor(2.minutes)
+        pause()
+
+        assertEquals(listOf(EPISODE, "rr:e2"), sessionEpisodes())
+        assertEquals(3.minutes, listeningTime())
     }
 }
