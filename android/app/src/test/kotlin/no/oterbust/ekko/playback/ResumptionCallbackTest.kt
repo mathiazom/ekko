@@ -73,7 +73,7 @@ class ResumptionCallbackTest {
             clock,
             Random(1)
         )
-        session = MediaSession.Builder(context, ScriptedPlayer(duration = 1.hours)).build()
+        session = MediaSession.Builder(context, TestPlayer().exo).build()
         // Like the application scope: a failed answer must not take the scope down with it.
         callback =
             ResumptionCallback(lanes, listening, CoroutineScope(SupervisorJob() + dispatcher)) {
@@ -83,6 +83,7 @@ class ResumptionCallbackTest {
 
     @After
     fun tearDown() {
+        session.player.release()
         session.release()
         database.close()
     }

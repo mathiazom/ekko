@@ -1,8 +1,9 @@
 package no.oterbust.ekko.playback
 
 import android.content.Context
-import android.os.Looper
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.room3.Room
 import androidx.room3.useReaderConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
@@ -32,7 +33,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
 private const val EPISODE = "rr:e1"
 
@@ -46,7 +46,8 @@ class PlaybackTrackerTest {
     private val clock = TestClock(noon)
     private lateinit var database: EkkoDatabase
     private lateinit var repository: ListeningRepository
-    private lateinit var player: ScriptedPlayer
+    private lateinit var testPlayer: TestPlayer
+    private val player get() = testPlayer.exo
     private lateinit var tracker: PlaybackTracker
 
     @Before
@@ -74,30 +75,48 @@ class PlaybackTrackerTest {
 
     private fun test(duration: Duration? = 1.hours, body: suspend TestScope.() -> Unit) =
         runTest(dispatcher) {
-            player = ScriptedPlayer(duration)
+            testPlayer = TestPlayer(duration)
             tracker = PlaybackTracker(player, repository, clock, backgroundScope)
             player.addListener(tracker)
             body()
+            player.release()
         }
 
     /** Lets the player deliver its callbacks and the tracker finish what they started. */
     private fun TestScope.settle() {
-        shadowOf(Looper.getMainLooper()).idle()
-        runCurrent()
+        repeat(3) {
+            testPlayer.handlePending()
+            runCurrent()
+        }
     }
 
-    private fun TestScope.load(at: Duration = Duration.ZERO) {
-        val item = MediaItem.Builder().setMediaId(
-            EPISODE
-        ).setUri("https://a.example.test/e1").build()
-        player.setMediaItem(item, at.inWholeMilliseconds)
-        player.prepare()
+    private fun TestScope.finishBuffering() {
+        testPlayer.finishBuffering()
         settle()
+    }
+
+    private fun item(number: Int) = MediaItem.Builder()
+        .setMediaId("rr:e$number")
+        .setUri("https://a.example.test/e$number")
+        .build()
+
+    private fun TestScope.load(at: Duration = Duration.ZERO) {
+        player.setMediaItem(item(1), at.inWholeMilliseconds)
+        player.prepare()
+        finishBuffering()
+    }
+
+    /** The episode and the one after it, as the service loads them. */
+    private fun TestScope.loadTwo() {
+        player.setMediaItems(listOf(item(1), item(2)))
+        player.prepare()
+        finishBuffering()
     }
 
     private fun TestScope.play() {
         player.play()
         settle()
+        finishBuffering()
     }
 
     private fun TestScope.pause() {
@@ -108,15 +127,11 @@ class PlaybackTrackerTest {
     private fun TestScope.seek(to: Duration) {
         player.seekTo(to.inWholeMilliseconds)
         settle()
+        finishBuffering()
     }
 
-    private fun TestScope.playTo(position: Duration) {
-        player.reach(position)
-        settle()
-    }
-
-    private fun TestScope.end() {
-        player.end()
+    private fun TestScope.playOut() {
+        testPlayer.playOut()
         settle()
     }
 
@@ -138,12 +153,20 @@ class PlaybackTrackerTest {
 
     private fun position(): Duration = player.currentPosition.milliseconds
 
-    /** The clock and the dispatcher move together, as they do on a device. */
+    /** The wall clock, the player and the dispatcher move together, as they do on a device. */
     private fun TestScope.listenFor(time: Duration) {
         repeat(time.inWholeSeconds.toInt()) {
             clock.now += 1.seconds
+            testPlayer.advanceTime(1.seconds)
             wait(1.seconds)
         }
+    }
+
+    /** Time passes for the app, while the player gets no further. */
+    private fun TestScope.stallFor(time: Duration) {
+        clock.now += time
+        advanceTimeBy(time)
+        runCurrent()
     }
 
     private suspend fun listeningTime(): Duration = repository.listeningTime().first()
@@ -181,11 +204,11 @@ class PlaybackTrackerTest {
     fun `pausing saves the position`() = test {
         load()
         play()
-        playTo(3.minutes)
+        listenFor(3.minutes)
 
         pause()
 
-        assertEquals(SavedPosition(3.minutes, noon), saved())
+        assertEquals(SavedPosition(3.minutes, noon + 3.minutes), saved())
     }
 
     @Test
@@ -202,26 +225,24 @@ class PlaybackTrackerTest {
         load()
         play()
 
-        playTo(1.minutes)
-        wait(11.seconds)
-        assertEquals(1.minutes, saved()?.position)
+        listenFor(11.seconds)
+        assertEquals(10.seconds, saved()?.position)
 
-        playTo(2.minutes)
-        wait(10.seconds)
-        assertEquals(2.minutes, saved()?.position)
+        listenFor(10.seconds)
+        assertEquals(20.seconds, saved()?.position)
     }
 
     @Test
     fun `nothing is saved periodically once paused`() = test {
         load()
         play()
-        playTo(1.minutes)
+        listenFor(1.minutes)
         pause()
 
-        clock.now = noon + 1.hours
+        clock.now += 1.hours
         wait(30.seconds)
 
-        assertEquals(SavedPosition(1.minutes, noon), saved())
+        assertEquals(SavedPosition(1.minutes, noon + 1.minutes), saved())
     }
 
     @Test
@@ -238,7 +259,7 @@ class PlaybackTrackerTest {
     fun `playing again at once does not rewind`() = test {
         load()
         play()
-        playTo(3.minutes)
+        listenFor(3.minutes)
         pause()
 
         play()
@@ -249,12 +270,11 @@ class PlaybackTrackerTest {
     @Test
     fun `it still rewinds when the player has to buffer first`() = test {
         savedEarlier(10.minutes, ago = 2.hours)
-        load(at = 10.minutes)
+        player.setMediaItem(item(1), 10.minutes.inWholeMilliseconds)
+        player.prepare()
+        assertEquals(Player.STATE_BUFFERING, player.playbackState)
 
-        player.buffer()
-        player.play()
-        player.ready()
-        settle()
+        play()
 
         assertEquals(10.minutes - 15.seconds, position())
     }
@@ -285,7 +305,7 @@ class PlaybackTrackerTest {
         load()
         play()
 
-        end()
+        playOut()
         wait(30.seconds)
 
         assertEquals(1, listens())
@@ -294,9 +314,9 @@ class PlaybackTrackerTest {
 
     @Test
     fun `pausing within 2 seconds of the end records a listen`() = test {
-        load()
+        load(at = 1.hours - 1.minutes)
         play()
-        playTo(1.hours - 1.seconds)
+        listenFor(59.seconds)
 
         pause()
 
@@ -308,11 +328,11 @@ class PlaybackTrackerTest {
     fun `skipping back near the end does not count the episode twice`() = test {
         load()
         play()
-        end()
+        playOut()
 
         seek(to = 1.hours - 30.seconds)
         play()
-        end()
+        playOut()
 
         assertEquals(1, listens())
     }
@@ -321,11 +341,11 @@ class PlaybackTrackerTest {
     fun `it counts again after playback has been back at the start`() = test {
         load()
         play()
-        end()
+        playOut()
 
         seek(to = 4.minutes)
         play()
-        end()
+        playOut()
 
         assertEquals(2, listens())
     }
@@ -333,11 +353,10 @@ class PlaybackTrackerTest {
     @Test
     fun `an episode of unknown length is saved but never counted`() = test(duration = null) {
         load()
-        play()
-        playTo(3.minutes)
 
-        pause()
+        seek(to = 3.minutes)
 
+        assertEquals(C.TIME_UNSET, player.duration)
         assertEquals(3.minutes, saved()?.position)
         assertEquals(0, listens())
     }
@@ -346,26 +365,26 @@ class PlaybackTrackerTest {
     fun `releasing while playing saves the latest position`() = test {
         load()
         play()
-        playTo(3.minutes)
+        listenFor(3.minutes + 5.seconds)
 
         tracker.release()
         settle()
 
-        assertEquals(3.minutes, saved()?.position)
+        assertEquals(3.minutes + 5.seconds, saved()?.position)
     }
 
     @Test
     fun `releasing while paused keeps the time of the pause`() = test {
         load()
         play()
-        playTo(3.minutes)
+        listenFor(3.minutes)
         pause()
-        clock.now = noon + 1.hours
+        clock.now += 1.hours
 
         tracker.release()
         settle()
 
-        assertEquals(SavedPosition(3.minutes, noon), saved())
+        assertEquals(SavedPosition(3.minutes, noon + 3.minutes), saved())
     }
 
     @Test
@@ -420,11 +439,12 @@ class PlaybackTrackerTest {
         load()
         play()
         listenFor(1.minutes)
-        player.buffer()
-        settle()
-        listenFor(1.minutes)
-        player.ready()
-        settle()
+        // Not waiting for the playback thread leaves the seek buffering.
+        player.seekTo(30.minutes.inWholeMilliseconds)
+        runCurrent()
+        assertEquals(Player.STATE_BUFFERING, player.playbackState)
+        stallFor(1.minutes)
+        finishBuffering()
         listenFor(1.minutes)
         pause()
 
@@ -444,14 +464,13 @@ class PlaybackTrackerTest {
 
     @Test
     fun `the session ends with the episode`() = test {
-        load()
+        load(at = 59.minutes)
         play()
         listenFor(1.minutes)
-        end()
         listenFor(1.hours)
 
         assertEquals(1.minutes, listeningTime())
-        assertEquals(listOf(Duration.ZERO to 1.hours), heardRanges())
+        assertEquals(listOf(59.minutes to 1.hours), heardRanges())
     }
 
     @Test
@@ -470,14 +489,11 @@ class PlaybackTrackerTest {
     fun `changing episode while playing starts a new session`() = test {
         load()
         play()
-        player.reach(1.minutes)
         listenFor(1.minutes)
 
-        val next = MediaItem.Builder().setMediaId("rr:e2").setUri("https://a.example.test/e2")
-        player.setMediaItem(next.build())
+        player.setMediaItem(item(2))
         settle()
-        player.ready()
-        settle()
+        finishBuffering()
         listenFor(2.minutes)
         pause()
 
@@ -490,7 +506,6 @@ class PlaybackTrackerTest {
     fun `a session records which part of the episode was heard`() = test {
         load(at = 10.minutes)
         play()
-        playTo(13.minutes)
         listenFor(3.minutes)
         pause()
 
@@ -501,11 +516,9 @@ class PlaybackTrackerTest {
     fun `a seek ends one part and starts another`() = test {
         load()
         play()
-        playTo(1.minutes)
         listenFor(1.minutes)
 
         seek(to = 30.minutes)
-        playTo(31.minutes)
         listenFor(1.minutes)
         pause()
 
@@ -528,42 +541,30 @@ class PlaybackTrackerTest {
         assertEquals(Duration.ZERO, position())
     }
 
-    private fun item(number: Int) = MediaItem.Builder()
-        .setMediaId("rr:e$number")
-        .setUri("https://a.example.test/e$number")
-        .build()
-
-    /** The episode and the one after it, as the service loads them. */
-    private fun TestScope.loadTwo() {
-        player.setMediaItems(listOf(item(1), item(2)))
-        player.prepare()
-        settle()
-    }
-
     @Test
     fun `switching episode while playing saves where the old one was`() = test {
         load()
         play()
-        playTo(3.minutes)
+        listenFor(3.minutes + 5.seconds)
 
         player.setMediaItem(item(2))
         settle()
 
-        assertEquals(3.minutes, repository.savedPosition(EPISODE)?.position)
+        assertEquals(3.minutes + 5.seconds, saved()?.position)
     }
 
     @Test
     fun `switching episode while paused keeps the time of the pause`() = test {
         load()
         play()
-        playTo(3.minutes)
+        listenFor(3.minutes)
         pause()
-        clock.now = noon + 1.hours
+        clock.now += 1.hours
 
         player.setMediaItem(item(2))
         settle()
 
-        assertEquals(SavedPosition(3.minutes, noon), saved())
+        assertEquals(SavedPosition(3.minutes, noon + 3.minutes), saved())
     }
 
     @Test
@@ -573,8 +574,7 @@ class PlaybackTrackerTest {
         clock.now = noon
         loadTwo()
         play()
-        player.endItem()
-        settle()
+        playOut()
 
         player.seekTo(1, 10.minutes.inWholeMilliseconds)
         settle()
@@ -591,11 +591,11 @@ class PlaybackTrackerTest {
     fun `jumping to another item while playing ends one session and starts one`() = test {
         loadTwo()
         play()
-        playTo(1.minutes)
         listenFor(1.minutes)
 
         player.seekTo(1, 0)
         settle()
+        finishBuffering()
         listenFor(2.minutes)
         pause()
 

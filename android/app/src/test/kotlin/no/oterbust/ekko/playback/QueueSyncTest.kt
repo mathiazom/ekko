@@ -45,7 +45,8 @@ class QueueSyncTest {
     private val dispatcher = StandardTestDispatcher()
     private val noon = Instant.parse("2026-12-24T12:00:00Z")
     private val clock = TestClock(noon)
-    private val player = ScriptedPlayer(duration = 1.hours)
+    private lateinit var testPlayer: TestPlayer
+    private val player get() = testPlayer.exo
     private lateinit var database: EkkoDatabase
     private lateinit var lanes: LaneRepository
     private lateinit var listening: ListeningRepository
@@ -53,6 +54,7 @@ class QueueSyncTest {
 
     @Before
     fun setUp() {
+        testPlayer = TestPlayer()
         database =
             Room.inMemoryDatabaseBuilder<EkkoDatabase>(
                 ApplicationProvider.getApplicationContext<Context>()
@@ -79,7 +81,10 @@ class QueueSyncTest {
     }
 
     @After
-    fun tearDown() = database.close()
+    fun tearDown() {
+        player.release()
+        database.close()
+    }
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
         sync = QueueSync(player, lanes, listening, clock, backgroundScope) { it.item() }
@@ -91,7 +96,7 @@ class QueueSyncTest {
     private fun TestScope.settle() {
         // A player callback can start a coroutine, and that can change the player again.
         repeat(5) {
-            shadowOf(Looper.getMainLooper()).idle()
+            testPlayer.finishBuffering()
             runCurrent()
         }
     }
@@ -121,8 +126,18 @@ class QueueSyncTest {
         settle()
     }
 
-    private fun TestScope.act(action: ScriptedPlayer.() -> Unit) {
+    private fun TestScope.act(action: Player.() -> Unit) {
         player.action()
+        settle()
+    }
+
+    private fun TestScope.listenFor(time: Duration) {
+        testPlayer.advanceTime(time)
+        settle()
+    }
+
+    private fun TestScope.playOut() {
+        testPlayer.playOut()
         settle()
     }
 
@@ -195,7 +210,7 @@ class QueueSyncTest {
         store(1, 2)
         savedEarlier(1, 2.minutes, ago = 1.days)
         start()
-        act { reach(5.minutes) }
+        act { seekTo(5.minutes.inWholeMilliseconds) }
 
         switchTo(Lane.UNHEARD)
 
@@ -208,7 +223,7 @@ class QueueSyncTest {
         store(1)
         start()
         act { play() }
-        act { reach(3.minutes) }
+        listenFor(3.minutes)
 
         store(2)
         settle()
@@ -225,12 +240,15 @@ class QueueSyncTest {
         start()
         act { play() }
 
-        act { endItem() }
+        playOut()
 
         assertEquals("rr:e2", player.currentEpisodeId)
         assertFalse(player.playWhenReady)
         assertEquals(10.minutes, position())
     }
+
+    private fun strayItem(id: String) =
+        MediaItem.Builder().setMediaId(id).setUri("https://a.example.test/$id").build()
 
     @Test
     fun `a playlist replaced while moving on is left where it is`() = test {
@@ -239,8 +257,8 @@ class QueueSyncTest {
         act { play() }
 
         // Replaced before the saved position of the next episode has been read.
-        player.endItem()
-        player.setMediaItems(listOf("x", "y").map { MediaItem.Builder().setMediaId(it).build() })
+        testPlayer.playOut()
+        player.setMediaItems(listOf("x", "y").map(::strayItem))
         settle()
 
         assertEquals("x", player.currentEpisodeId)
@@ -252,7 +270,7 @@ class QueueSyncTest {
         start()
         act { play() }
 
-        act { endItem() }
+        playOut()
 
         assertEquals("rr:e2", laneCurrent())
         assertEquals(listOf("rr:e2", "rr:e3"), playlist())
@@ -264,7 +282,8 @@ class QueueSyncTest {
         start()
         act { play() }
 
-        act { playOn() }
+        player.pauseAtEndOfMediaItems = false
+        playOut()
 
         assertEquals("rr:e2", laneCurrent())
     }
@@ -288,7 +307,7 @@ class QueueSyncTest {
         store(1)
         start()
         act { play() }
-        act { end() }
+        playOut()
 
         store(2)
         settle()
@@ -303,7 +322,7 @@ class QueueSyncTest {
         store(1)
         start()
         act { play() }
-        act { end() }
+        playOut()
     }
 
     private suspend fun TestScope.newEpisodeArrives() {

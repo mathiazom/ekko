@@ -141,6 +141,15 @@ Robolectric test, next to the other unit tests.
 - **Revisit if:** Robolectric's SQLite becomes a source of surprises; then move these tests to
   the instrumented-test skeleton (a loose end in `status.md`).
 
+### Player tests run a real ExoPlayer on a clock the test moves
+`TestPlayer` builds it with `media3-test-utils`: fake media, and a `FakeClock` that does not
+advance by itself.
+- **Why:** the player behaves like the real one, and the wall clock, the player and the coroutine
+  dispatcher can be moved together.
+- **Rejected:** an auto-advancing clock with `TestPlayerRunHelper.play().untilPosition()`, Media3's
+  usual style — a player that is still playing drifts between test steps. A hand-written
+  `SimpleBasePlayer` — it only did what we believed ExoPlayer does.
+
 ### Robolectric tests get the sandbox's proxy settings
 `app/build.gradle.kts` forwards Gradle's `http(s).proxy*` system properties to the test JVM.
 - **Why:** Robolectric downloads Android jars when tests run, and the forked test JVM doesn't

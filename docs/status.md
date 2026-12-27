@@ -17,9 +17,6 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   if the timer lets it run on instead, `PlaybackTracker` must still count the finished episode
   as heard, which it now does only on a pause or at the end of the playlist.
 - **Not yet seen on a device:** position expiry.
-- **Follow-up:** replace `ScriptedPlayer` in the `QueueSync` and tracker tests with a real
-  ExoPlayer from `media3-test-utils` (`TestExoPlayerBuilder`, `FakeClock`, `FakeMediaSource`,
-  `TestPlayerRunHelper`), as its own commit.
 - **Loose ends:** instrumented-test skeleton; the media session accepts any controller (the
   `ExportedService` lint warning; `ControllerInfo.isTrusted()` would restrict it); rotation and
   lock screen checked by hand only; CI caching speed not measured; no JDK download resolver
