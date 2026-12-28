@@ -289,6 +289,20 @@ class QueueSyncTest {
     }
 
     @Test
+    fun `running on starts at the saved position, rewound by its age`() = test {
+        store(1, 2, 3)
+        savedEarlier(2, 10.minutes, ago = 2.hours)
+        start()
+        act { play() }
+
+        player.pauseAtEndOfMediaItems = false
+        playOut()
+
+        assertTrue(player.playWhenReady)
+        assertEquals(10.minutes - 15.seconds, position())
+    }
+
+    @Test
     fun `a queue that still names the episode just left doesn't pull the player back`() = test {
         store(1, 2, 3)
         val before = checkNotNull(lanes.queue.first())

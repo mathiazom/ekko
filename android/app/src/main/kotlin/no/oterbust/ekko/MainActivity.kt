@@ -31,8 +31,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             EkkoTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
+                val sleep by viewModel.sleep.collectAsStateWithLifecycle()
                 MainScreen(
                     state = state,
+                    sleep = sleep,
+                    onSetSleepTimer = viewModel::setSleepTimer,
+                    onSetCustomSleepTimer = viewModel::setCustomSleepTimer,
                     onPlayPause = viewModel::togglePlayPause,
                     onSeekBack = viewModel::seekBack,
                     onSeekForward = viewModel::seekForward,

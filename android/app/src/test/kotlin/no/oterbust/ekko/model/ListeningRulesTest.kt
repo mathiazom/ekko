@@ -96,6 +96,25 @@ class ListeningRulesTest {
         assertFalse(startsNewPlaythrough(position = 3.minutes, duration = 6.minutes))
     }
 
+    @Test
+    fun `within 5 minutes of a sleep timer the rewind is the usual one`() {
+        val pausedFor = 4.minutes
+
+        assertEquals(5.seconds, rewindFor(pausedFor, stoppedByTimer = 20.minutes))
+        assertEquals(Duration.ZERO, rewindFor(30.seconds, stoppedByTimer = 60.minutes))
+    }
+
+    @Test
+    fun `later than that it is a quarter of the timer's length`() {
+        assertEquals(5.minutes, rewindFor(5.minutes, stoppedByTimer = 20.minutes))
+        assertEquals(15.minutes, rewindFor(9.hours, stoppedByTimer = 60.minutes))
+    }
+
+    @Test
+    fun `a short timer never rewinds less than usual`() {
+        assertEquals(30.seconds, rewindFor(2.days, stoppedByTimer = 1.minutes))
+    }
+
     private fun assertRewind(expected: Duration, pausedFor: Duration) {
         assertEquals("paused for $pausedFor", expected, rewindFor(pausedFor))
     }

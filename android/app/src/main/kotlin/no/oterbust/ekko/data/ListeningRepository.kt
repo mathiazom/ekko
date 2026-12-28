@@ -46,7 +46,11 @@ class ListeningRepository @Inject constructor(
         if (isExpired(positionEntity.updatedAt, clock.now(), isCurrent = isSomeLaneOn(episodeId))) {
             return null
         }
-        return SavedPosition(positionEntity.positionMs.milliseconds, positionEntity.updatedAt)
+        return SavedPosition(
+            position = positionEntity.positionMs.milliseconds,
+            updatedAt = positionEntity.updatedAt,
+            stoppedByTimer = positionEntity.stoppedByTimerMs?.milliseconds
+        )
     }
 
     private suspend fun isSomeLaneOn(episodeId: String): Boolean {
@@ -55,9 +59,18 @@ class ListeningRepository @Inject constructor(
         return Lane.entries.any { currentIn(it, laneStates[it], timeline) == episodeId }
     }
 
-    suspend fun savePosition(episodeId: String, position: Duration) {
+    suspend fun savePosition(
+        episodeId: String,
+        position: Duration,
+        stoppedByTimer: Duration? = null
+    ) {
         positions.upsert(
-            PlaybackPositionEntity(episodeId, position.inWholeMilliseconds, clock.now())
+            PlaybackPositionEntity(
+                episodeId = episodeId,
+                positionMs = position.inWholeMilliseconds,
+                updatedAt = clock.now(),
+                stoppedByTimerMs = stoppedByTimer?.inWholeMilliseconds
+            )
         )
     }
 

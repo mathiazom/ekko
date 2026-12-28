@@ -24,4 +24,14 @@
     <string name="lane_detour_subtitle">fra #%1$d</string>
     <string name="lane_unheard_button">Uhørt, %1$d igjen</string>
     <string name="lane_reroll">Prøv lykken igjen</string>
+    <string name="sleep_title">Søvntimer</string>
+    <string name="sleep_off">Av</string>
+    <string name="sleep_minutes">%1$d min</string>
+    <string name="sleep_custom">Egen tid</string>
+    <string name="sleep_custom_set">Egen tid · %1$d min</string>
+    <string name="sleep_unit">min</string>
+    <string name="sleep_start">Start</string>
+    <string name="sleep_this_episode">Slutt av episoden</string>
+    <string name="sleep_this_short">Slutt av ep.</string>
+    <string name="sleep_note">Med timer på spilles neste episode automatisk til tiden er ute. Lyden tones ned de siste 30 sekundene.</string>
 </resources>

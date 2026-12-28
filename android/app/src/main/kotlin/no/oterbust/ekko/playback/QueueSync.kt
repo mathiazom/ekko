@@ -86,7 +86,7 @@ class QueueSync(
         val savedPosition = listening.savedPosition(episodeId) ?: return 0
         // If it is not about to play, PlaybackTracker rewinds when play is pressed.
         val rewind = if (player.playWhenReady) {
-            rewindFor(clock.now() - savedPosition.updatedAt)
+            rewindFor(clock.now() - savedPosition.updatedAt, savedPosition.stoppedByTimer)
         } else {
             Duration.ZERO
         }
@@ -96,9 +96,23 @@ class QueueSync(
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         // Our own playlist changes follow the lanes, so there is nothing to tell them.
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
+        if (reason ==
+            Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+        ) {
+            seekToSavedPositionAfterAutoTransition()
+        }
         val nextEpisode = appliedQueue?.next ?: return
         if (mediaItem?.mediaId != nextEpisode.episode.id) return
         scope.launch { lanes.advanceTo(nextEpisode) }
+    }
+
+    private fun seekToSavedPositionAfterAutoTransition() {
+        val episodeId = player.currentEpisodeId ?: return
+        scope.launch {
+            val positionMs = startPositionMs(episodeId)
+            // The playlist may have been replaced while the position was read.
+            if (positionMs > 0 && player.currentEpisodeId == episodeId) player.seekTo(positionMs)
+        }
     }
 
     @OptIn(UnstableApi::class)

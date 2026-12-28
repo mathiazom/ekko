@@ -29,6 +29,8 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var clock: Clock
 
+    @Inject lateinit var sleepTimer: SleepTimer
+
     @Inject
     @ApplicationScope
     lateinit var scope: CoroutineScope
@@ -36,6 +38,7 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var tracker: PlaybackTracker? = null
     private var queueSync: QueueSync? = null
+    private var sleepTimerController: SleepTimerController? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -46,6 +49,8 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        sleepTimerController?.release()
+        sleepTimerController = null
         queueSync?.release()
         queueSync = null
         tracker?.release()
@@ -70,11 +75,15 @@ class PlaybackService : MediaSessionService() {
             .setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
             .setHandleAudioBecomingNoisy(true)
             // The next episode is queued paused (docs/product.md#continue-only-with-a-sleep-timer).
+            // SleepTimerController lifts this while a timer is running.
             .setPauseAtEndOfMediaItems(true)
             .build()
         // The tracker listens first: it must read where an episode ended before QueueSync
         // moves the player on.
-        tracker = PlaybackTracker(player, listening, clock, scope).also(player::addListener)
+        tracker = PlaybackTracker(player, listening, clock, scope, sleepTimer)
+            .also(player::addListener)
+        sleepTimerController = SleepTimerController(player, sleepTimer, clock, scope)
+            .also(SleepTimerController::start)
         queueSync = QueueSync(player, lanes, listening, clock, scope) { it.toMediaItem(this) }
             .also(QueueSync::start)
         return MediaSession.Builder(this, SkipAsSeekPlayer(player))

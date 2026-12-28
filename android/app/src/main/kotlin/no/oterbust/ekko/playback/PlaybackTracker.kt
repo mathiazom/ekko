@@ -30,7 +30,8 @@ class PlaybackTracker(
     private val player: Player,
     private val repository: ListeningRepository,
     private val clock: Clock,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val sleepTimer: SleepTimer
 ) : Player.Listener {
     /** Whether the current playthrough has already been counted as a listen. */
     private var listenRecorded = false
@@ -45,7 +46,7 @@ class PlaybackTracker(
             rewindOnResume()
             return
         }
-        saveProgress()
+        saveProgress(stoppedByTimer = sleepTimer.stoppedPlaybackAfter)
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -87,7 +88,17 @@ class PlaybackTracker(
                 endSession(left)
             }
 
-            // No ads or gapless auto-advance, so the other reasons never leave what is being heard.
+            // The player ran on into the next episode, so this one has been heard to the end.
+            // onMediaItemTransition starts on the next one.
+            Player.DISCONTINUITY_REASON_AUTO_TRANSITION -> {
+                // saveProgress may have counted it already, within a few seconds of the end.
+                if (leftEpisodeId != null && !listenRecorded) {
+                    scope.launch { repository.recordListen(leftEpisodeId) }
+                }
+                endSession(left)
+            }
+
+            // No ads, so the other reasons never leave what is being heard.
             else -> Unit
         }
     }
@@ -100,7 +111,7 @@ class PlaybackTracker(
     }
 
     /** Stores the position, or counts a listen if the episode is finished. */
-    private fun saveProgress() {
+    private fun saveProgress(stoppedByTimer: Duration? = null) {
         val episodeId = player.currentEpisodeId ?: return
         val position = player.currentPosition.milliseconds
         val duration = player.duration.takeIf { it != C.TIME_UNSET }?.milliseconds
@@ -113,7 +124,7 @@ class PlaybackTracker(
             }
         } else {
             if (duration != null && startsNewPlaythrough(position, duration)) listenRecorded = false
-            scope.launch { repository.savePosition(episodeId, position) }
+            scope.launch { repository.savePosition(episodeId, position, stoppedByTimer) }
         }
     }
 
@@ -139,7 +150,7 @@ class PlaybackTracker(
             val position = repository.savedPosition(episodeId) ?: return@launch
             // Another episode may have been loaded while the position was read.
             if (player.currentEpisodeId != episodeId) return@launch
-            val rewind = rewindFor(clock.now() - position.updatedAt)
+            val rewind = rewindFor(clock.now() - position.updatedAt, position.stoppedByTimer)
             player.seekTo(maxOf(0, (position.position - rewind).inWholeMilliseconds))
         }
     }

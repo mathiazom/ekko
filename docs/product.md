@@ -100,8 +100,8 @@ Uhørt from there; otherwise start an Avstikker from there. Never moves the mark
 
 ## Sleep timer
 
-Options: off, 20/40/60 min, a custom 1–240 minutes, end of this episode, end of the next.
-The custom value is remembered. Fades out at the end.
+Options: off, 20/40/60 min, a custom 1–240 minutes, end of this episode.
+The custom value is remembered. A minute timer fades out at the end.
 
 ## Media controls
 

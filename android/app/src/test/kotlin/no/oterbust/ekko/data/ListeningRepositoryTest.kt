@@ -79,6 +79,15 @@ class ListeningRepositoryTest {
         assertEquals(SavedPosition(tenMinutes + 60.seconds, start + 60.seconds), saved())
     }
 
+    @Test
+    fun `the sleep timer that stopped playback is kept until the next save`() = runBlocking {
+        repository.savePosition("rr:e1", tenMinutes, stoppedByTimer = 20.minutes)
+        assertEquals(SavedPosition(tenMinutes, start, 20.minutes), saved())
+
+        repository.savePosition("rr:e1", tenMinutes)
+        assertEquals(SavedPosition(tenMinutes, start), saved())
+    }
+
     private suspend fun leftOn(lane: Lane, episodeId: String) = database.laneDao()
         .upsert(LaneEntity(lane, episodeId, null, false, start, start))
 

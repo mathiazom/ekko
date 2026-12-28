@@ -30,6 +30,7 @@ import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.Era
 import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.ListenHistory
+import no.oterbust.ekko.model.SleepSetting
 import no.oterbust.ekko.model.dateText
 import no.oterbust.ekko.model.monthText
 import no.oterbust.ekko.model.weekdayText
@@ -40,6 +41,9 @@ private const val DESCRIPTION_MAX_LINES = 6
 @Composable
 fun MainScreen(
     state: MainUiState,
+    sleep: SleepUiState,
+    onSetSleepTimer: (SleepSetting?) -> Unit,
+    onSetCustomSleepTimer: (Int) -> Unit,
     onPlayPause: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
@@ -68,6 +72,11 @@ fun MainScreen(
                 onPlayPause = onPlayPause,
                 onSeekBack = onSeekBack,
                 onSeekForward = onSeekForward
+            )
+            SleepButton(
+                sleep = sleep,
+                onSet = onSetSleepTimer,
+                onSetCustom = onSetCustomSleepTimer
             )
             debugActions()
         }

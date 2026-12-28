@@ -49,6 +49,25 @@ class MigrationTest {
     }
 
     @Test
+    fun `migrating from 3 to 4 keeps positions, without a sleep timer`() = runBlocking {
+        helper.createDatabase(3).apply {
+            execSQL(
+                "INSERT INTO PlaybackPositionEntity (episodeId, positionMs, updatedAt) " +
+                    "VALUES ('rr:e1', 1000, 0)"
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(4)
+
+        migrated.prepare("SELECT stoppedByTimerMs FROM PlaybackPositionEntity").use {
+            assertTrue(it.step())
+            assertTrue(it.isNull(0))
+        }
+        migrated.close()
+    }
+
+    @Test
     fun `migrating from 2 to 3 keeps positions and adds the lane table`() = runBlocking {
         helper.createDatabase(2).apply {
             execSQL(

@@ -4,7 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -19,12 +24,17 @@ import kotlinx.coroutines.launch
 import no.oterbust.ekko.data.EpisodeRepository
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
+import no.oterbust.ekko.data.settings.DEFAULT_CUSTOM_SLEEP_MINUTES
 import no.oterbust.ekko.data.settings.ServerSettings
+import no.oterbust.ekko.data.settings.SleepSettings
 import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.LaneQueue
 import no.oterbust.ekko.model.ListenHistory
+import no.oterbust.ekko.model.SleepSetting
+import no.oterbust.ekko.model.SleepTimerState
 import no.oterbust.ekko.playback.PlaybackController
 import no.oterbust.ekko.playback.PlaybackUiState
+import no.oterbust.ekko.playback.SleepTimer
 
 private val positionPollInterval = 500.milliseconds
 private const val SUBSCRIPTION_GRACE_MS = 5_000L
@@ -37,6 +47,13 @@ data class MainUiState(
     val history: ListenHistory? = null
 )
 
+data class SleepUiState(
+    val timer: SleepTimerState = SleepTimerState.Off,
+    /** What is left of a minute timer, else null. */
+    val timeLeft: Duration? = null,
+    val customMinutes: Int = DEFAULT_CUSTOM_SLEEP_MINUTES
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -44,7 +61,10 @@ class MainViewModel @Inject constructor(
     private val repository: EpisodeRepository,
     private val settings: ServerSettings,
     private val lanes: LaneRepository,
-    listening: ListeningRepository
+    listening: ListeningRepository,
+    private val sleepTimer: SleepTimer,
+    private val sleepSettings: SleepSettings,
+    private val clock: Clock
 ) : ViewModel() {
     private val loadFailed = MutableStateFlow(false)
 
@@ -64,6 +84,29 @@ class MainViewModel @Inject constructor(
         MainUiState(laneQueue, failed, playbackState, address, heard)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS), MainUiState())
 
+    // The countdown goes on while paused, so it can't follow the player's position.
+    private val countdown = sleepTimer.state.flatMapLatest { timer ->
+        if (timer !is SleepTimerState.Until) {
+            flowOf<Pair<SleepTimerState, Duration?>>(timer to null)
+        } else {
+            flow {
+                while (true) {
+                    emit(timer to (timer.deadline - clock.now()).coerceAtLeast(Duration.ZERO))
+                    delay(1.seconds)
+                }
+            }
+        }
+    }
+
+    val sleep: StateFlow<SleepUiState> =
+        combine(countdown, sleepSettings.customMinutes) { (timer, timeLeft), customMinutes ->
+            SleepUiState(timer, timeLeft, customMinutes)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
+            SleepUiState()
+        )
+
     init {
         // Connecting starts the service, which loads the active lane into the player.
         playback.connect()
@@ -79,6 +122,15 @@ class MainViewModel @Inject constructor(
 
     fun switchLane(lane: Lane) {
         viewModelScope.launch { lanes.switchTo(lane) }
+    }
+
+    fun setSleepTimer(setting: SleepSetting?) {
+        if (setting == null) sleepTimer.cancel() else sleepTimer.set(setting)
+    }
+
+    fun setCustomSleepTimer(minutes: Int) {
+        setSleepTimer(SleepSetting.Minutes(minutes.minutes))
+        viewModelScope.launch { sleepSettings.setCustomMinutes(minutes) }
     }
 
     fun saveAddress(address: String) {

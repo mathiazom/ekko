@@ -46,7 +46,7 @@ class ListeningDaoTest {
     fun closeDatabase() = database.close()
 
     private fun position(episodeId: String, positionMs: Long = 1_000) =
-        PlaybackPositionEntity(episodeId = episodeId, positionMs = positionMs, updatedAt = noon)
+        PlaybackPositionEntity(episodeId, positionMs, updatedAt = noon, stoppedByTimerMs = null)
 
     private fun event(id: String, episodeId: String, finishedAt: Instant = noon) =
         ListenEventEntity(id = id, episodeId = episodeId, finishedAt = finishedAt)

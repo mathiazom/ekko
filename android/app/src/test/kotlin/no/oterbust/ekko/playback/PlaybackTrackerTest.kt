@@ -26,6 +26,7 @@ import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.data.TestClock
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.model.SavedPosition
+import no.oterbust.ekko.model.SleepSetting
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -49,6 +50,7 @@ class PlaybackTrackerTest {
     private lateinit var testPlayer: TestPlayer
     private val player get() = testPlayer.exo
     private lateinit var tracker: PlaybackTracker
+    private val sleepTimer = SleepTimer(clock)
 
     @Before
     fun setUp() {
@@ -76,7 +78,7 @@ class PlaybackTrackerTest {
     private fun test(duration: Duration? = 1.hours, body: suspend TestScope.() -> Unit) =
         runTest(dispatcher) {
             testPlayer = TestPlayer(duration)
-            tracker = PlaybackTracker(player, repository, clock, backgroundScope)
+            tracker = PlaybackTracker(player, repository, clock, backgroundScope, sleepTimer)
             player.addListener(tracker)
             body()
             player.release()
@@ -132,7 +134,8 @@ class PlaybackTrackerTest {
 
     private fun TestScope.playOut() {
         testPlayer.playOut()
-        settle()
+        // Running on into the next episode buffers for a moment.
+        finishBuffering()
     }
 
     private fun TestScope.wait(time: Duration) {
@@ -189,6 +192,72 @@ class PlaybackTrackerTest {
         ) { row ->
             buildList { while (row.step()) add(row.getText(0)) }
         }
+    }
+
+    @Test
+    fun `running on into the next episode counts the one that ended`() = test {
+        loadTwo()
+        play()
+
+        player.pauseAtEndOfMediaItems = false
+        playOut()
+
+        assertEquals("rr:e2", player.currentEpisodeId)
+        assertEquals(1, listens())
+    }
+
+    // The periodic save or a seek can see the episode as finished before the player runs on.
+    @Test
+    fun `an episode already counted near its end is not counted again on running on`() = test {
+        loadTwo()
+        play()
+        player.pauseAtEndOfMediaItems = false
+        seek(to = 1.hours - 1.seconds)
+
+        playOut()
+
+        assertEquals("rr:e2", player.currentEpisodeId)
+        assertEquals(1, listens())
+    }
+
+    @Test
+    fun `running on keeps the two episodes' listening apart`() = test {
+        loadTwo()
+        play()
+
+        player.pauseAtEndOfMediaItems = false
+        // A session needs wall-clock time to show up in sessionEpisodes().
+        clock.now += 1.hours
+        playOut()
+        listenFor(20.seconds)
+        pause()
+
+        assertEquals(listOf(EPISODE, "rr:e2"), sessionEpisodes())
+        assertEquals(1.hours, heardRanges().first().second)
+    }
+
+    @Test
+    fun `a pause made by the sleep timer is stored with its length`() = test {
+        load()
+        play()
+        listenFor(3.minutes)
+
+        sleepTimer.runOut(SleepSetting.Minutes(20.minutes), stoppedPlayback = true)
+        pause()
+
+        assertEquals(20.minutes, saved()?.stoppedByTimer)
+    }
+
+    @Test
+    fun `after a sleep timer and hours away, play goes back a quarter of its length`() = test {
+        clock.now = noon - 8.hours
+        repository.savePosition(EPISODE, 30.minutes, stoppedByTimer = 20.minutes)
+        clock.now = noon
+        load(at = 30.minutes)
+
+        play()
+
+        assertEquals(25.minutes, position())
     }
 
     @Test

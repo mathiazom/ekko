@@ -8,5 +8,7 @@ import kotlin.time.Instant
 data class PlaybackPositionEntity(
     @PrimaryKey val episodeId: String,
     val positionMs: Long,
-    val updatedAt: Instant
+    val updatedAt: Instant,
+    /** The length of the sleep timer that stopped playback here, if one did. */
+    val stoppedByTimerMs: Long?
 )

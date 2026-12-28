@@ -7,12 +7,22 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** How far to jump back when resuming after a pause of [pausedFor]. */
-fun rewindFor(pausedFor: Duration): Duration = when {
-    pausedFor < 1.minutes -> Duration.ZERO
-    pausedFor < 1.hours -> 5.seconds
-    pausedFor < 1.days -> 15.seconds
-    else -> 30.seconds
+/** Resuming sooner than this after a pause means the listener cannot have slept through much. */
+val stillAwakeWindow = 5.minutes
+
+/**
+ * How far to jump back when resuming after a pause of [pausedFor]. [stoppedByTimer] is the
+ * length of the sleep timer that caused the pause, if one did.
+ */
+fun rewindFor(pausedFor: Duration, stoppedByTimer: Duration? = null): Duration {
+    val regularRewind = when {
+        pausedFor < 1.minutes -> Duration.ZERO
+        pausedFor < 1.hours -> 5.seconds
+        pausedFor < 1.days -> 15.seconds
+        else -> 30.seconds
+    }
+    if (stoppedByTimer == null || pausedFor < stillAwakeWindow) return regularRewind
+    return maxOf(regularRewind, stoppedByTimer / 4)
 }
 
 /** Whether a position saved at [updatedAt] has faded away and should be ignored. */

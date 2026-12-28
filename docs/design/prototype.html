@@ -354,7 +354,7 @@ $('sleep').innerHTML=ICON.moon(18)+'<span class="lab"></span>';
 function renderSleep(){
  const b=$('sleep'),k=S.sleep.kind,l=b.querySelector('.lab');
  const on=k!=='off',was=b.classList.contains('on');
- const lab=on?(k==='min'?mmss(S.sleep.left):(S.sleep.eps>1?'Neste ep.':'Slutt av ep.')):'';
+ const lab=on?(k==='min'?mmss(S.sleep.left):'Slutt av ep.'):'';
  const w0=was!==on||(on&&l.textContent.length!==lab.length)?b.getBoundingClientRect().width:0;
  if(on&&l.textContent!==lab)l.textContent=lab;
  if(was!==on)b.classList.toggle('on',on);
@@ -488,7 +488,7 @@ const close=()=>document.querySelectorAll('.modal.open').forEach(m=>{m.classList
 document.querySelectorAll('[data-close]').forEach(x=>x.onclick=close);
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 $('sIcon').innerHTML=ICON.moon(22);
-const OPTS=[['off','Av'],[20,'20 min'],[40,'40 min'],[60,'60 min'],['ep1','Slutt av episoden'],['ep2','Slutt av neste episode']];
+const OPTS=[['off','Av'],[20,'20 min'],[40,'40 min'],[60,'60 min'],['ep1','Slutt av episoden']];
 let custOpen=false,custMin=90;
 const WH=40;
 function initWheel(){const w=$('wheel');if(!w||w._init)return;w._init=1;w.scrollTop=(custMin-1)*WH;mark();
@@ -502,8 +502,8 @@ function initWheel(){const w=$('wheel');if(!w||w._init)return;w._init=1;w.scroll
  w.addEventListener('click',e=>{const c=e.target.closest('.wheel>div');if(c)w.scrollTo({top:[...w.children].indexOf(c)*WH,behavior:'smooth'})});}
 function renderOpts(){requestAnimationFrame(initWheel);
  const s=S.sleep,cur=s.kind==='off'?'off':s.kind==='ep'?'ep'+s.eps:s.set;
- const left=dur()-lane().pos,nextDur=lane().list[lane().i+1]?.dur||3600;
- const hint={ep1:'ca. '+Math.round(left/60)+' min',ep2:(()=>{const m=Math.round((left+nextDur)/60);return 'ca. '+(m>=60?Math.floor(m/60)+' t '+m%60+' min':m+' min')})()};
+ const left=dur()-lane().pos;
+ const hint={ep1:'ca. '+Math.round(left/60)+' min'};
  const isCust=s.kind==='min'&&![20,40,60].includes(s.set);
  const row=([k,l])=>`<button class="opt${String(k)===String(cur)?' sel':''}" data-k="${k}"><span>${l}</span><small>${hint[k]||''}${String(k)===String(cur)?ICON.check:''}</small></button>`;
  $('opts').innerHTML=OPTS.slice(0,4).map(row).join('')
