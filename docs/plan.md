@@ -46,6 +46,40 @@ Kronologisk marker, Uhørt, Avstikker with weighting and cooldown; lane control 
 - **Developer writes:** timer logic and its interaction with the player.
 - **Learn:** where a timer must live to survive the UI going away.
 
+## Marker stand-in and MVP release
+
+Comes between slices 5 and 6. Makes a release build usable with real history, before the
+first-launch flow (slice 10) exists.
+
+**Behavior**
+- Long-pressing `#number` on the main screen opens a dialog with two numbers: the marker (the
+  episode Kronologisk is on) and the first unheard Papaya episode.
+- History is seeded as in `product.md#seeded-history`: RR twice, Papaya before the first
+  unheard once. The marker does not affect history.
+- Seeded listens get fixed ages, one year and two years, so every seeded episode is past the
+  detour cooldown and equally likely to start a detour.
+- Running it again corrects a mistake: seeded events are replaced. Episodes with real
+  listens are never seeded, and saved positions are left alone.
+- Setting the marker does not change which lane is active. If Kronologisk is active, the
+  player moves to the new episode.
+
+**Design**
+- A pure rule in `model/`: timeline, first unheard number and time in, listen events out.
+- Seeded events have IDs derived from the episode and listen, which is how they are told
+  apart from real ones. No schema change, and sync later sees no duplicates.
+- One repository call replaces the seeded events and stores the marker in one transaction.
+- The debug seed button and `SeedHistory.kt` are removed; this covers them.
+- The dialog is temporary and not in the prototype. Slice 10 replaces it and keeps the rule.
+
+**Who writes what**
+- **Claude:** tests for the rule and the repository call, the dialog, strings.
+- **Developer:** the rule, the DAO delete query and the transaction.
+
+**Release**
+1. Redeploy the server and tag a new app version together.
+2. On the phone: the catalog loads, seed, check the marker, the unheard count and a detour.
+3. Use it for a while before choosing between downloads and the episode list.
+
 ## 6. Downloads
 Ready-per-lane, extras, wifi-only, urgency rules. First evaluate Media3's download support
 against plain background work, and record the choice.
@@ -64,6 +98,11 @@ Design against `server.md#drift-that-sync-must-handle`.
 
 ## 10. First launch
 Pairing flow, seeding history, choosing the marker's start.
+
+## 11. Match the prototype
+The UI so far is stock Material. Theme (warm dark, green accent), main screen layout, artwork,
+progress bar, transport icons, moon button and sleep sheet.
+- Claude writes it; artwork needs the images from slice 7.
 
 ## Later
 Open questions in `product.md`; adaptive app icon; accessibility; startup performance.
