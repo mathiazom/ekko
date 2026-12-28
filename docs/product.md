@@ -101,7 +101,28 @@ Uhørt from there; otherwise start an Avstikker from there. Never moves the mark
 ## Sleep timer
 
 Options: off, 20/40/60 min, a custom 1–240 minutes, end of this episode.
-The custom value is remembered. A minute timer fades out at the end.
+The custom value is remembered.
+
+### A minute timer is a time of day
+It keeps running while playback is paused; if the time passes then, it is simply off.
+- **Why:** pausing during a timer is rare.
+- **Rejected:** freezing it while paused — more state for that rare case.
+
+### Play soon after it ran out starts it again
+Resuming within a few minutes restarts the same timer; later, it stays off.
+- **Why:** that soon, you are still awake and still going to sleep. Pocket Casts does the same.
+
+### A longer timer rewinds further
+Resuming long after a minute timer stopped playback rewinds by a share of the timer's length.
+Resuming right away rewinds as after any pause.
+- **Why:** a late resume means you probably fell asleep somewhere during the timer.
+
+### Only minute timers fade out
+- **Why:** an episode ends by itself, and a fade would swallow its ending.
+
+### No "end of the next episode"
+The only timer counted in episodes is the end of this one.
+- **Why:** a longer one would not be used.
 
 ## Media controls
 

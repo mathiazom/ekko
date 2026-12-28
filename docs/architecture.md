@@ -70,13 +70,22 @@ notification also shows skip-30 buttons, set as media button preferences.
 
 ### The player holds the current and the next episode
 The service's `QueueSync` collects the active lane's queue from Room and makes the player's
-playlist match it. The player pauses at the end of each item, and moving to the next one moves
-the lane. The screen changes lanes by writing to Room, never by giving the player an episode.
+playlist match it. The player pauses at the end of each item unless a minute sleep timer is
+running, and moving to the next one moves the lane. The screen changes lanes by writing to Room, never by giving the player an episode.
 - **Why:** an episode ends and the next is queued with no UI alive, and the playlist already
   does the queueing.
 - **Rejected:** one item, swapped when it ends — rebuilds the playlist by hand. Media3 custom
   session commands for lane changes — only needed if headphones or the notification switch lanes.
 - **Revisit if:** something other than the screen needs to switch lanes.
+
+### The sleep timer is shared in memory
+`SleepTimer` is a singleton: the screen sets it, and `SleepTimerController` in the playback
+service makes the player obey it. The timer is gone if the process is killed; the length of
+one that stopped playback is stored with the saved position, for the rewind.
+- **Why:** screen and service share a process, and the screen needs the state back.
+- **Rejected:** Media3 custom session commands — the state would return through session extras.
+  `ExoPlayer.createMessage` — tied to a media position, so seeks and transitions move it.
+- **Revisit if:** something outside the app's process (a watch, a car) needs to set the timer.
 
 ### The playback service saves, not the UI
 `PlaybackTracker` listens to the session's player and writes positions, listen events and
