@@ -11,6 +11,6 @@ Close the current slice.
    answers; revisit anything shaky.
 3. One line: did anything we learned weaken a decision? If so, suggest `/revisit`.
 4. Prune the docs: remove anything obvious, outdated or now covered by tests. Add entries only for
-   choices that meet the bar in `CLAUDE.md`.
+   choices that meet the bar in `CLAUDE.md`. Check that anything unexpected we hit is recorded
+   where it applies.
 5. Update `docs/status.md`.
-6. Remind the developer to update `docs/learning-log.md` and the relevant library notes.

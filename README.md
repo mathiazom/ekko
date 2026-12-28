@@ -16,5 +16,4 @@ A learning project, built with Claude Code under the working agreement in `CLAUD
 - `docs/product.md`, `docs/ux.md`, `docs/architecture.md`, `docs/server.md` — how the system
   works and why, by area
 - `docs/design/` — prototype (without host photos) and logos
-- `docs/learning-log.md`, `docs/library-notes/` — the developer's notes
 - `.claude/skills/` — the working rituals (`/slice-start`, `/diff`, `/slice-end`, …)

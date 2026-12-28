@@ -78,8 +78,9 @@ The docs describe the **current state** of the system, organized by area. Not a 
   why.
 - UI details visible in the prototype are not repeated in text.
 - At the end of a slice, prune anything obvious or outdated.
-- `docs/learning-log.md` and `docs/library-notes/` are the developer's own notes. Claude
-  may draft library notes when asked; the developer edits them.
+- No library notes or learning log. Write down what turned out unexpected or particular to
+  ekko's use of a library: a comment at the code, or the area's doc if it spans more than one
+  place. Never restate library documentation without a reason rooted in this app.
 
 ## Comments
 
@@ -140,8 +141,7 @@ The docs describe the **current state** of the system, organized by area. Not a 
 1. Guided tour: reading order for the new code and the decisions that matter.
 2. Three questions on how it works. Revisit shaky answers.
 3. One line: did anything we learned weaken a decision?
-4. Prune and update the docs; update `docs/status.md`.
-5. Remind the developer about the learning log and library notes.
+4. Prune and update the docs, including anything unexpected we hit; update `docs/status.md`.
 
 ## Language
 

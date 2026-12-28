@@ -20,7 +20,8 @@ private val skipCommands = intArrayOf(
 @OptIn(UnstableApi::class)
 class SkipAsSeekPlayer(player: Player) : ForwardingPlayer(player) {
     // With a one-item playlist the wrapped player reports next/previous as unavailable, and
-    // controllers then hide the buttons or ignore the key presses.
+    // controllers then hide the buttons or ignore the key presses. Both overrides are needed:
+    // ForwardingPlayer's isCommandAvailable does not read getAvailableCommands.
     override fun isCommandAvailable(command: Int) =
         command in skipCommands || super.isCommandAvailable(command)
 
