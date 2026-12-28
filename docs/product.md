@@ -35,8 +35,11 @@ Total listening time is derived from the sessions. No statistics screen yet.
   or from listen events.
 
 ### Seeded history
-RR episodes start at 2 listens, most Papaya episodes at 1, unheard Papaya at 0.
-- **Why:** reflects the developer's real history closely enough for the lanes to work.
+Every episode numbered below the first unheard one starts at 1 listen with no date, the rest
+at 0.
+- **Why:** enough for the lanes to work, from a single number. They care whether and when an
+  episode was heard, not how often. No date, because nobody knows it.
+- **Rejected:** a count per era — puts one person's habits in the code.
 
 ### Positions expire after two weeks
 Each episode keeps its position, except positions older than two weeks are dropped. The
@@ -82,7 +85,8 @@ lane. A die rerolls the start.
 - **Rejected:** shuffling every episode — breaks the references between episodes.
 
 ### The detour start favors what was heard longest ago (tentative)
-An episode's chance is proportional to the time since it was last heard.
+An episode's chance is proportional to the time since it was last heard. A listen with no date
+is from before ekko: it weighs as much as the longest ago.
 - **Why:** the simplest weighting that moves away from the familiar.
 - **Rejected:** picking the best of several random candidates — one more number to tune.
 - **Revisit if:** detours keep landing in the same years, or feel too familiar.

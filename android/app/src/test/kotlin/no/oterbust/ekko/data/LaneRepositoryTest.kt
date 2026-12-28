@@ -17,6 +17,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.ListenEventEntity
+import no.oterbust.ekko.data.db.PlaybackPositionEntity
 import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.QueuedEpisode
 import no.oterbust.ekko.model.queuedCurrent
@@ -50,6 +51,7 @@ class LaneRepositoryTest {
                 database,
                 database.laneDao(),
                 database.episodeDao(),
+                database.listenEventDao(),
                 clock,
                 Random(1)
             )
@@ -333,6 +335,134 @@ class LaneRepositoryTest {
         endCurrent()
 
         assertEquals(clock.now, database.laneDao().observeAll().first().single().updatedAt)
+    }
+
+    private suspend fun listenCount(id: String) =
+        database.listenEventDao().observeHistory(id).first().count
+
+    private suspend fun seed(marker: Int = 1, firstUnheard: Int = 1): Boolean {
+        clock.now += 1.seconds
+        return repository.setMarkerAndSeedHistory(marker, firstUnheard)
+    }
+
+    @Test
+    fun `seeding counts one listen for everything below the first unheard`() = runBlocking {
+        store(1, 2, 3)
+
+        seed(firstUnheard = 3)
+
+        assertEquals(1, listenCount("rr:e1"))
+        assertEquals(1, listenCount("rr:e2"))
+        assertEquals(0, listenCount("rr:e3"))
+    }
+
+    @Test
+    fun `seeding again replaces what was seeded before`() = runBlocking {
+        store(1, 2, 3)
+        seed(firstUnheard = 4)
+
+        seed(firstUnheard = 3)
+
+        assertEquals(1, listenCount("rr:e1"))
+        assertEquals(1, listenCount("rr:e2"))
+        assertEquals(0, listenCount("rr:e3"))
+    }
+
+    @Test
+    fun `seeding adds to the listens ekko has recorded`() = runBlocking {
+        store(1)
+        heard(1, daysAgo = 0)
+
+        seed(firstUnheard = 2)
+        seed(firstUnheard = 2)
+
+        assertEquals(2, listenCount("rr:e1"))
+    }
+
+    @Test
+    fun `a seeded listen has no date, and a detour can start from it`() = runBlocking {
+        store(1, 2)
+
+        seed(firstUnheard = 2)
+
+        assertNull(database.listenEventDao().observeHistory("rr:e1").first().lastFinishedAt)
+        assertTrue(queue().detourAvailable)
+    }
+
+    @Test
+    fun `seeding leaves saved positions alone`() = runBlocking {
+        store(1)
+        val position =
+            PlaybackPositionEntity("rr:e1", 90_000, clock.now, stoppedByTimerMs = null)
+        database.playbackPositionDao().upsert(position)
+
+        seed(firstUnheard = 2)
+
+        assertEquals(position, database.playbackPositionDao().find("rr:e1"))
+    }
+
+    @Test
+    fun `setting the marker moves the chronological lane`() = runBlocking {
+        store(1, 2, 3, 4)
+
+        assertTrue(seed(marker = 3))
+
+        assertEquals("rr:e3", current())
+        assertEquals(Lane.CHRONOLOGICAL to "rr:e4", next())
+    }
+
+    @Test
+    fun `setting the marker does not change the active lane`() = runBlocking {
+        store(1, 2, 3, 4)
+        switchTo(Lane.CHRONOLOGICAL)
+        switchTo(Lane.UNHEARD)
+
+        seed(marker = 3)
+
+        assertEquals(Lane.UNHEARD, queue().lane)
+        switchTo(Lane.CHRONOLOGICAL)
+        assertEquals("rr:e3", current())
+    }
+
+    @Test
+    fun `a chronological lane never used before does not become the active one`() = runBlocking {
+        store(1, 2, 3)
+        switchTo(Lane.UNHEARD)
+
+        seed(marker = 3)
+
+        assertEquals(Lane.UNHEARD, queue().lane)
+    }
+
+    @Test
+    fun `a marker on a compilation goes to the episode after it`() = runBlocking {
+        store(1, 3)
+        database.episodeDao().upsertAll(listOf(episodeEntity(2, compilation = true)))
+
+        seed(marker = 2)
+
+        assertEquals("rr:e3", current())
+    }
+
+    @Test
+    fun `a marker past the last episode changes nothing`() = runBlocking {
+        store(1, 2)
+
+        assertFalse(seed(marker = 3, firstUnheard = 3))
+
+        assertEquals("rr:e1", current())
+        assertEquals(0, listenCount("rr:e1"))
+    }
+
+    @Test
+    fun `a chronological lane that had caught up can be set back`() = runBlocking {
+        store(1, 2)
+        moveOn()
+        endCurrent()
+
+        seed(marker = 1)
+
+        assertEquals("rr:e1", current())
     }
 
     @Test

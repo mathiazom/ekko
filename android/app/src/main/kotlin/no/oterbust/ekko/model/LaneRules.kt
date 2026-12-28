@@ -79,18 +79,30 @@ private fun backToMarker(
     return targetId?.let { Upcoming(Lane.CHRONOLOGICAL, it) }
 }
 
-/** Whether a detour may play [entry]: heard before, but not within [detourCooldown]. */
-fun isDetourCandidate(entry: TimelineEntry, now: Instant): Boolean =
-    entry.lastHeardAt != null && (now - entry.lastHeardAt) > detourCooldown
+/**
+ * Whether a detour may play [entry]: heard before, but not within [detourCooldown]. A listen with
+ * no date is from before ekko, and so long enough ago.
+ */
+fun isDetourCandidate(entry: TimelineEntry, now: Instant): Boolean {
+    val lastHeardAt = entry.lastHeardAt ?: return !entry.isUnheard
+    return now - lastHeardAt > detourCooldown
+}
 
 /**
  * A random candidate to start a detour from, or null if there is none. The chance of each one is
- * proportional to the time since it was last heard.
+ * proportional to the time since it was last heard. One with no date counts as heard as long ago
+ * as the longest ago of the others.
  */
 fun pickDetourStart(timeline: List<TimelineEntry>, now: Instant, random: Random): String? {
-    val weightById = timeline.filter { isDetourCandidate(it, now) }
-        .associate { it.id to (now - it.lastHeardAt!!).inWholeSeconds }
-    if (weightById.isEmpty()) return null
+    val candidates = timeline.filter { isDetourCandidate(it, now) }
+    if (candidates.isEmpty()) return null
+
+    val ageById = candidates.associate { candidate ->
+        candidate.id to candidate.lastHeardAt?.let { (now - it).inWholeSeconds }
+    }
+    // With no dates at all, any positive number does: they all get the same.
+    val longestAge = ageById.values.filterNotNull().maxOrNull() ?: 1
+    val weightById = ageById.mapValues { (_, age) -> age ?: longestAge }
 
     // The candidates lie end to end on a line, each as long as its weight; the one under a random
     // point is picked.

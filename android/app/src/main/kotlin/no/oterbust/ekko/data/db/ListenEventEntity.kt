@@ -9,5 +9,6 @@ import kotlin.time.Instant
 data class ListenEventEntity(
     @PrimaryKey val id: String,
     val episodeId: String,
-    val finishedAt: Instant
+    /** Null for a listen from before ekko, whose date is not known. */
+    val finishedAt: Instant?
 )

@@ -10,6 +10,7 @@ data class TimelineEntry(
     val id: String,
     val number: Int,
     val listenCount: Int,
+    /** Null if never heard, or if no listen has a known date. */
     val lastHeardAt: Instant?
 ) {
     val isUnheard: Boolean

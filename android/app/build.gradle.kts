@@ -34,6 +34,7 @@ val proxyProperties = listOf(
 // MigrationTest reads the exported schemas as assets, and Robolectric only sees the assets of
 // the build variant under test, so debug APKs carry them too. They are copied first: merging
 // straight from schemas/ fails with "Duplicate resources" on the build after a new version.
+// The build that first writes a new schema can miss it in MigrationTest; run the tests again.
 abstract class CopySchemaAssets : DefaultTask() {
     @get:InputDirectory
     abstract val schemas: DirectoryProperty

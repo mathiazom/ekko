@@ -186,6 +186,37 @@ class LaneRulesTest {
         assertFalse(isDetourCandidate(unheard(1), now))
     }
 
+    private fun heardSometime(number: Int) = TimelineEntry("e$number", number, 1, null)
+
+    private fun picks(timeline: List<TimelineEntry>): Map<String?, Int> {
+        val random = Random(1)
+        return List(1000) { pickDetourStart(timeline, now, random) }.groupingBy { it }.eachCount()
+    }
+
+    @Test
+    fun `a detour may play an episode heard at an unknown time`() {
+        assertTrue(isDetourCandidate(heardSometime(1), now))
+    }
+
+    @Test
+    fun `an unknown date weighs as much as the longest ago`() {
+        val timeline = listOf(heardSometime(1), heard(2, daysAgo = 900), heard(3, daysAgo = 300))
+
+        val picks = picks(timeline)
+
+        // Weights 900, 900 and 300.
+        assertTrue(picks.getValue("e1") in 380..480)
+        assertTrue(picks.getValue("e2") in 380..480)
+    }
+
+    @Test
+    fun `with no known dates every candidate is equally likely`() {
+        val picks = picks(listOf(heardSometime(1), heardSometime(2), unheard(3)))
+
+        assertEquals(setOf("e1", "e2"), picks.keys)
+        assertTrue(picks.getValue("e1") in 450..550)
+    }
+
     @Test
     fun `there is no detour start without candidates`() {
         val timeline = listOf(unheard(1), heard(2, daysAgo = 10))

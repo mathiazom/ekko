@@ -48,6 +48,7 @@ fun MainScreen(
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
     onSwitchLane: (Lane) -> Unit,
+    onSetUpHistory: () -> Unit,
     onSaveAddress: (String) -> Unit,
     debugActions: @Composable () -> Unit = {}
 ) {
@@ -58,7 +59,11 @@ fun MainScreen(
             modifier = Modifier.padding(16.dp)
         ) {
             if (state.queue != null) {
-                LaneControl(state.queue, onSwitch = onSwitchLane)
+                LaneControl(
+                    state.queue,
+                    onSwitch = onSwitchLane,
+                    onSetUpHistory = onSetUpHistory
+                )
                 EpisodeHeader(state.queue.current, state.history)
             } else {
                 NoEpisode(
@@ -119,10 +124,10 @@ private fun EpisodeHeader(episode: Episode, history: ListenHistory?) {
 private fun HistoryLine(history: ListenHistory) {
     val last = history.lastFinishedAt
     Text(
-        text = if (last == null) {
-            stringResource(R.string.main_history_none)
-        } else {
-            stringResource(R.string.main_history, history.count, last.monthText())
+        text = when {
+            history.count == 0 -> stringResource(R.string.main_history_none)
+            last == null -> stringResource(R.string.main_history_undated, history.count)
+            else -> stringResource(R.string.main_history, history.count, last.monthText())
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant

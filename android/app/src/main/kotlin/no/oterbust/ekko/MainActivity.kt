@@ -13,11 +13,15 @@ import dagger.hilt.android.AndroidEntryPoint
 import no.oterbust.ekko.debug.DebugActions
 import no.oterbust.ekko.ui.main.MainScreen
 import no.oterbust.ekko.ui.main.MainViewModel
+import no.oterbust.ekko.ui.setup.SeedHistoryDialog
+import no.oterbust.ekko.ui.setup.SeedHistoryViewModel
 import no.oterbust.ekko.ui.theme.EkkoTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
+
+    private val seedViewModel: SeedHistoryViewModel by viewModels()
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -41,8 +45,15 @@ class MainActivity : ComponentActivity() {
                     onSeekBack = viewModel::seekBack,
                     onSeekForward = viewModel::seekForward,
                     onSwitchLane = viewModel::switchLane,
+                    onSetUpHistory = seedViewModel::open,
                     onSaveAddress = viewModel::saveAddress,
                     debugActions = { DebugActions() }
+                )
+                val seedDialog by seedViewModel.state.collectAsStateWithLifecycle()
+                SeedHistoryDialog(
+                    state = seedDialog,
+                    onConfirm = seedViewModel::confirm,
+                    onDismiss = seedViewModel::dismiss
                 )
             }
         }

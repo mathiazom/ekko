@@ -49,6 +49,27 @@ class MigrationTest {
     }
 
     @Test
+    fun `migrating from 4 to 5 keeps listens and allows one without a date`() = runBlocking {
+        helper.createDatabase(4).apply {
+            execSQL(
+                "INSERT INTO ListenEventEntity (id, episodeId, finishedAt) " +
+                    "VALUES ('a', 'rr:e1', 1000)"
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(5)
+
+        migrated.execSQL("INSERT INTO ListenEventEntity (id, episodeId) VALUES ('b', 'rr:e1')")
+        migrated.prepare("SELECT COUNT(*), MAX(finishedAt) FROM ListenEventEntity").use {
+            assertTrue(it.step())
+            assertEquals(2, it.getLong(0))
+            assertEquals(1000, it.getLong(1))
+        }
+        migrated.close()
+    }
+
+    @Test
     fun `migrating from 3 to 4 keeps positions, without a sleep timer`() = runBlocking {
         helper.createDatabase(3).apply {
             execSQL(

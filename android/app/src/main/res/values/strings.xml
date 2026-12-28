@@ -12,6 +12,7 @@
     <string name="main_episode_meta">#%1$d · %2$s</string>
     <string name="main_history_none">Ikke hørt før</string>
     <string name="main_history">Hørt %1$d× · sist i %2$s</string>
+    <string name="main_history_undated">Hørt %1$d×</string>
     <string name="era_rr">RR</string>
     <string name="era_papaya">Papaya</string>
     <string name="playback_skip_back">30 sekunder tilbake</string>
@@ -34,4 +35,10 @@
     <string name="sleep_this_episode">Slutt av episoden</string>
     <string name="sleep_this_short">Slutt av ep.</string>
     <string name="sleep_note">Med timer på spilles neste episode automatisk til tiden er ute. Lyden tones ned de siste 30 sekundene.</string>
+    <string name="seed_title">Sett opp historikk</string>
+    <string name="seed_marker">Kronologisk er på nummer</string>
+    <string name="seed_first_unheard">Første uhørte nummer</string>
+    <string name="seed_marker_not_found">Fant ingen episode med det nummeret</string>
+    <string name="seed_confirm">Lagre</string>
+    <string name="seed_cancel">Avbryt</string>
 </resources>

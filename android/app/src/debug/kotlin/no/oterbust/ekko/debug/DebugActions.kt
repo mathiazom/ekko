@@ -7,7 +7,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.C
 import androidx.media3.session.MediaController
@@ -18,8 +17,6 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.launch
-import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.model.SleepSetting
 import no.oterbust.ekko.playback.PlaybackService
 import no.oterbust.ekko.playback.SleepTimer
@@ -27,8 +24,6 @@ import no.oterbust.ekko.playback.SleepTimer
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface DebugEntryPoint {
-    fun database(): EkkoDatabase
-
     fun sleepTimer(): SleepTimer
 }
 
@@ -39,16 +34,11 @@ private val beforeEnd = 40.seconds
 @Composable
 fun DebugActions() {
     val context = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
     val app = remember {
         EntryPointAccessors.fromApplication(context, DebugEntryPoint::class.java)
     }
     val controller = rememberMediaController(context)
 
-    // Fake listening history, so that the lanes have something to work with before slice 10.
-    TextButton(onClick = { scope.launch { seedHistory(app.database()) } }) {
-        Text("debug: fyll inn historikk")
-    }
     TextButton(onClick = { controller()?.seekNearEnd() }) {
         Text("debug: spol til 40 s før slutt")
     }

@@ -91,7 +91,10 @@ The starting point is Android's
 [offline-first guide](https://developer.android.com/topic/architecture/data-layer/offline-first):
 write to Room first, send when there is a network, run it as background work.
 
-- Listen events are appended; never edited.
+- Listen events are appended; never edited. Seeded ones (`seed:` IDs) are the exception:
+  seeding again deletes them.
+- The app's listen IDs are unlikely to fit PocketBase's default record ID; check before
+  designing the collection.
 - Positions: last write wins, judged by when the device wrote it, not when it arrived. The
   server discards a write older than what it has.
 - Incremental pulls with a server version cursor.
@@ -102,6 +105,9 @@ The phone can be offline for weeks, and the app and server are updated separatel
 chooses how to handle each case, checks current guidance first and covers each with a test.
 
 - A write is sent twice because the reply was lost: it must not count twice.
+- Seeding again removes a listen that was already sent: it must go on the server too, and stay
+  gone.
+- A listen from before ekko has no date: the server must accept that.
 - A listening session is sent while it is still growing: its final end must arrive too.
 - A position written long ago arrives late: it must not replace a newer one.
 - A position cleared on finish: an older copy, on the server or another install, must not

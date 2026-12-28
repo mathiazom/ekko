@@ -10,6 +10,7 @@ data class SavedPosition(
     val stoppedByTimer: Duration? = null
 )
 
+/** [lastFinishedAt] is null if there is no listen with a known date. */
 data class ListenHistory(val count: Int, val lastFinishedAt: Instant?)
 
 /** One unbroken stretch of actual playback: when it happened and what part of the episode. */

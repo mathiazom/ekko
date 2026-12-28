@@ -13,6 +13,8 @@ import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeDao
 import no.oterbust.ekko.data.db.LaneDao
 import no.oterbust.ekko.data.db.LaneEntity
+import no.oterbust.ekko.data.db.ListenEventDao
+import no.oterbust.ekko.data.db.ListenEventEntity
 import no.oterbust.ekko.data.db.active
 import no.oterbust.ekko.data.db.toEpisode
 import no.oterbust.ekko.data.db.toState
@@ -25,6 +27,7 @@ import no.oterbust.ekko.model.TimelineEntry
 import no.oterbust.ekko.model.currentIn
 import no.oterbust.ekko.model.isDetourCandidate
 import no.oterbust.ekko.model.pickDetourStart
+import no.oterbust.ekko.model.seededListens
 import no.oterbust.ekko.model.unheardResume
 import no.oterbust.ekko.model.upcoming
 
@@ -40,6 +43,7 @@ class LaneRepository @Inject constructor(
     private val database: EkkoDatabase,
     private val lanes: LaneDao,
     private val episodes: EpisodeDao,
+    private val listenEvents: ListenEventDao,
     private val clock: Clock,
     private val random: Random
 ) {
@@ -76,6 +80,36 @@ class LaneRepository @Inject constructor(
             )
         }
     }
+
+    /**
+     * Replaces the seeded listens (model/SeedRules.kt) and puts the chronological lane on the
+     * first episode numbered [marker] or higher. Which lane is active stays as is. Returns false,
+     * having changed nothing, if there is no such episode.
+     */
+    suspend fun setMarkerAndSeedHistory(marker: Int, firstUnheard: Int): Boolean =
+        database.withWriteTransaction {
+            val timeline = episodes.timeline()
+            val markerEntry = timeline.firstOrNull { it.number >= marker }
+                ?: return@withWriteTransaction false
+
+            listenEvents.deleteSeeded()
+            val seededEvents = seededListens(timeline, firstUnheard)
+                .map { ListenEventEntity(it.id, it.episodeId, finishedAt = null) }
+            listenEvents.insertAll(seededEvents)
+
+            val previousLaneEntity = lanes.all().find { it.lane == Lane.CHRONOLOGICAL }
+            lanes.upsert(
+                LaneEntity(
+                    lane = Lane.CHRONOLOGICAL,
+                    episodeId = markerEntry.id,
+                    detourStartId = null,
+                    finished = false,
+                    activatedAt = previousLaneEntity?.activatedAt ?: neverActivated,
+                    updatedAt = clock.now()
+                )
+            )
+            true
+        }
 
     /**
      * The player has moved on to [nextEpisode], what it was given to play after the current one.
