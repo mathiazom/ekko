@@ -7,10 +7,11 @@ import (
 	"time"
 
 	"github.com/pocketbase/pocketbase"
-	"github.com/pocketbase/pocketbase/apis"
-	"github.com/pocketbase/pocketbase/core"
 
+	"github.com/mathiazom/ekko/server/internal/api"
 	"github.com/mathiazom/ekko/server/internal/catalog"
+	// Registers the schema and settings changes that are applied when the server starts.
+	_ "github.com/mathiazom/ekko/server/migrations"
 )
 
 const catalogTTL = 10 * time.Minute
@@ -20,15 +21,7 @@ func main() {
 
 	service := catalog.NewService(feedSources(), feedClient(), catalogTTL)
 
-	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		// The catalog is large and repetitive JSON, which compresses well.
-		se.Router.GET("/api/catalog", func(e *core.RequestEvent) error {
-			service.ServeHTTP(e.Response, e.Request)
-			return nil
-		}).Bind(apis.Gzip())
-
-		return se.Next()
-	})
+	api.Register(app, service)
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)

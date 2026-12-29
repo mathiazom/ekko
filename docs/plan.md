@@ -62,12 +62,18 @@ Ready-per-lane, wifi-only, urgency rules, with Media3's download support. In two
 downloads that play offline, then the warnings and the mobile-data override.
 - **Developer writes:** scheduling, constraints, the urgency rule (tests provided).
 
-## 7. Server: auth and sync collections
-Single user, sign-up closed, pairing; collections for events, positions and state; images.
+## 7. Server: auth and images
+Single user, sign-up closed, pairing with username and password; the catalog requires the login;
+a photo collection.
+- **Developer writes:** migrations and access rules, the login calls, session storage, the
+  request interceptor (tests provided).
+- **Learn:** PocketBase as a framework; token auth without server sessions.
 
 ## 8. Sync
-Push events, last-write-wins positions, version cursor, retries; sync-problem hint.
+Server collections for events, positions and state. Push events, last-write-wins positions,
+version cursor, retries; sync-problem hint.
 Design against `server.md#drift-that-sync-must-handle`.
+Scheduled server backups, copied off the disk, with a test restore: the server now holds history.
 - **Developer writes:** the sync worker and conflict rules (tests provided).
 
 ## 9. Episode list and download center

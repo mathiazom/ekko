@@ -21,11 +21,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import no.oterbust.ekko.data.AuthRepository
 import no.oterbust.ekko.data.EpisodeRepository
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.data.settings.DEFAULT_CUSTOM_SLEEP_MINUTES
-import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.data.settings.SleepSettings
 import no.oterbust.ekko.download.DownloadRepository
 import no.oterbust.ekko.model.DownloadWarning
@@ -47,7 +47,6 @@ data class MainUiState(
     val queue: LaneQueue? = null,
     val loadFailed: Boolean = false,
     val playback: PlaybackUiState = PlaybackUiState(),
-    val serverAddress: String = "",
     val history: ListenHistory? = null
 )
 
@@ -63,7 +62,7 @@ data class SleepUiState(
 class MainViewModel @Inject constructor(
     private val playback: PlaybackController,
     private val repository: EpisodeRepository,
-    private val settings: ServerSettings,
+    private val auth: AuthRepository,
     private val lanes: LaneRepository,
     listening: ListeningRepository,
     private val sleepTimer: SleepTimer,
@@ -84,10 +83,9 @@ class MainViewModel @Inject constructor(
         queue,
         loadFailed,
         playback.state,
-        settings.address,
         history
-    ) { laneQueue, failed, playbackState, address, heard ->
-        MainUiState(laneQueue, failed, playbackState, address, heard)
+    ) { laneQueue, failed, playbackState, heard ->
+        MainUiState(laneQueue, failed, playbackState, heard)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS), MainUiState())
 
     // The countdown goes on while paused, so it can't follow the player's position.
@@ -153,14 +151,13 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { sleepSettings.setCustomMinutes(minutes) }
     }
 
-    fun saveAddress(address: String) {
-        viewModelScope.launch {
-            settings.setAddress(address.trim())
-            refresh()
-        }
-    }
+    fun retryLoading() = refresh()
 
     private fun refresh() {
+        // Side by side, so that an unreachable server costs one timeout and not two. The old token
+        // stays valid when a new one is issued, so the catalog can use either.
+        // Each launch pushes the expiry of the login further ahead.
+        viewModelScope.launch { auth.refresh() }
         viewModelScope.launch { loadFailed.value = repository.refresh().isFailure }
     }
 

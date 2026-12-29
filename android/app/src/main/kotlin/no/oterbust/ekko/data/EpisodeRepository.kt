@@ -7,30 +7,33 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import no.oterbust.ekko.data.db.EpisodeDao
 import no.oterbust.ekko.data.db.EpisodeEntity
-import no.oterbust.ekko.data.network.CatalogApiFactory
 import no.oterbust.ekko.data.network.EpisodeDto
+import no.oterbust.ekko.data.network.ServerApiFactory
 import no.oterbust.ekko.data.settings.ServerSettings
 
 // Room is the source of truth: the UI only reads from it, and refresh() writes to it.
 @Singleton
 class EpisodeRepository @Inject constructor(
     private val dao: EpisodeDao,
-    private val apiFactory: CatalogApiFactory,
-    private val settings: ServerSettings
+    private val apiFactory: ServerApiFactory,
+    private val settings: ServerSettings,
+    private val auth: AuthRepository
 ) {
     /**
      * Fetches the catalog and stores it. Any failure (no address, no network, a bad response)
-     * leaves what is already stored untouched. Episodes the server no longer lists stay stored:
-     * positions and listen events refer to their ids.
+     * leaves the stored episodes untouched, and a refused token also signs out. Episodes the
+     * server no longer lists stay stored: positions and listen events refer to their ids.
      */
     suspend fun refresh(): Result<Unit> = try {
-        val api = apiFactory.create(settings.address.first())
+        val address = settings.address.first()
+        val api = apiFactory.catalog(address, auth.token(address))
         dao.upsertAll(api.catalog().episodes.map { it.toEntity() })
         Result.success(Unit)
     } catch (e: CancellationException) {
         // A canceled coroutine must stay canceled, so this is not a failed refresh.
         throw e
     } catch (e: Exception) {
+        auth.signOutIfRejected(e)
         Result.failure(e)
     }
 }

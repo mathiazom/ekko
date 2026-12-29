@@ -10,13 +10,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.toEpisode
-import no.oterbust.ekko.data.network.CatalogApiFactory
+import no.oterbust.ekko.data.network.ServerApiFactory
 import no.oterbust.ekko.data.settings.ServerSettings
+import no.oterbust.ekko.data.settings.Session
+import no.oterbust.ekko.data.settings.SessionStore
 import no.oterbust.ekko.model.Era
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -40,6 +43,8 @@ class EpisodeRepositoryTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var database: EkkoDatabase
     private lateinit var settings: ServerSettings
+    private lateinit var sessions: SessionStore
+    private lateinit var auth: AuthRepository
     private lateinit var repository: EpisodeRepository
 
     private val exampleCatalog = File("../../server/testdata/catalog.example.json").readText()
@@ -53,15 +58,17 @@ class EpisodeRepositoryTest {
             )
                 .setDriver(AndroidSQLiteDriver())
                 .build()
-        settings = ServerSettings(
-            PreferenceDataStoreFactory.create(scope = scope) {
-                File(folder.root, "settings.preferences_pb")
-            }
-        )
+        val dataStore = PreferenceDataStoreFactory.create(scope = scope) {
+            File(folder.root, "settings.preferences_pb")
+        }
+        settings = ServerSettings(dataStore)
+        sessions = SessionStore(dataStore)
+        auth = AuthRepository(ServerApiFactory(OkHttpClient()), sessions, settings)
         repository = EpisodeRepository(
             database.episodeDao(),
-            CatalogApiFactory(OkHttpClient()),
-            settings
+            ServerApiFactory(OkHttpClient()),
+            settings,
+            auth
         )
     }
 
@@ -164,7 +171,7 @@ class EpisodeRepositoryTest {
         val cache = Cache(folder.newFolder("http"), 1_000_000)
         val client = OkHttpClient.Builder().cache(cache).build()
         val cachedRepository =
-            EpisodeRepository(database.episodeDao(), CatalogApiFactory(client), settings)
+            EpisodeRepository(database.episodeDao(), ServerApiFactory(client), settings, auth)
         settings.setAddress(server.url("/").toString())
         server.enqueue(
             MockResponse.Builder()
@@ -182,5 +189,57 @@ class EpisodeRepositoryTest {
         server.takeRequest()
         assertEquals("\"v1\"", server.takeRequest().headers["If-None-Match"])
         assertEquals(11, database.episodeDao().count())
+    }
+
+    private suspend fun signedIn() {
+        val address = server.url("/").toString()
+        settings.setAddress(address)
+        sessions.save(Session("token", address))
+    }
+
+    private fun takeToken() = server.takeRequest().headers["Authorization"]?.removePrefix("Bearer ")
+
+    @Test
+    fun `the catalog is fetched with the token`() = runBlocking {
+        signedIn()
+        serveCatalog()
+
+        repository.refresh()
+
+        assertEquals("token", takeToken())
+    }
+
+    @Test
+    fun `the token is not sent to another server`() = runBlocking {
+        sessions.save(Session("token", "https://elsewhere.example.test"))
+        settings.setAddress(server.url("/").toString())
+        serveCatalog()
+
+        repository.refresh()
+
+        assertNull(takeToken())
+    }
+
+    @Test
+    fun `a catalog refused with 401 signs out and keeps the episodes`() = runBlocking {
+        signedIn()
+        serveCatalog()
+        repository.refresh()
+        server.enqueue(MockResponse.Builder().code(401).build())
+
+        assertTrue(repository.refresh().isFailure)
+
+        assertNull(sessions.session.first())
+        assertEquals(11, database.episodeDao().count())
+    }
+
+    @Test
+    fun `a server error does not sign out`() = runBlocking {
+        signedIn()
+        server.enqueue(MockResponse.Builder().code(500).build())
+
+        repository.refresh()
+
+        assertEquals("token", sessions.session.first()?.token)
     }
 }

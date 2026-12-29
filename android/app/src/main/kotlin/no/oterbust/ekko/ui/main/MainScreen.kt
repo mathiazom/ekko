@@ -11,26 +11,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration.Companion.minutes
@@ -62,7 +54,8 @@ fun MainScreen(
     onUndoRewind: () -> Unit,
     onSwitchLane: (Lane) -> Unit,
     onSetUpHistory: () -> Unit,
-    onSaveAddress: (String) -> Unit,
+    onConnect: () -> Unit,
+    onRetryLoading: () -> Unit,
     downloadWarning: @Composable () -> Unit = {},
     debugActions: @Composable () -> Unit = {}
 ) {
@@ -82,8 +75,8 @@ fun MainScreen(
             } else {
                 NoEpisode(
                     loadFailed = state.loadFailed,
-                    serverAddress = state.serverAddress,
-                    onSaveAddress = onSaveAddress
+                    onConnect = onConnect,
+                    onRetry = onRetryLoading
                 )
             }
             Controls(
@@ -158,27 +151,15 @@ private fun HistoryLine(history: ListenHistory) {
 }
 
 @Composable
-private fun NoEpisode(loadFailed: Boolean, serverAddress: String, onSaveAddress: (String) -> Unit) {
+private fun NoEpisode(loadFailed: Boolean, onConnect: () -> Unit, onRetry: () -> Unit) {
     if (loadFailed) {
-        var address by rememberSaveable(serverAddress) { mutableStateOf(serverAddress) }
         Text(
             text = stringResource(R.string.main_load_failed),
             style = MaterialTheme.typography.titleMedium
         )
-        OutlinedTextField(
-            value = address,
-            onValueChange = { address = it },
-            label = { Text(stringResource(R.string.main_server_address)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Uri,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(onDone = { onSaveAddress(address) }),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(onClick = { onSaveAddress(address) }) {
-            Text(stringResource(R.string.main_save_and_retry))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Button(onClick = onRetry) { Text(stringResource(R.string.main_retry)) }
+            TextButton(onClick = onConnect) { Text(stringResource(R.string.main_connect)) }
         }
     } else {
         Text(

@@ -44,22 +44,45 @@ Feed URLs, the server's public address and admin credentials live in server conf
 local, uncommitted files.
 - **Why:** the repo is public.
 
+### Migrations only go forward
+Server migrations pass `nil` as their down function, as the app's Room migrations have none. A
+mistake is fixed with a new migration, or by restoring a backup.
+- **Why:** a down path would be code that nothing runs and no test covers.
+- **Rejected:** writing them for `migrate down` — the command isn't registered.
+
 ## Auth
 
-Single user; sign-up closed; no third-party auth. The app pairs once (one-time login, then
-token refresh).
+Single user; sign-up closed; no third-party auth. The app pairs once: it sends the username and
+password, keeps only the token, and renews the token at every launch. The user is created in the
+dashboard, and only there can the account be changed or removed. Whether `/_/` is reachable from
+outside is up to the reverse proxy; blocking it is worth it on a public hostname. The access
+rules are spelled out in the tests (`server/internal/api`,
+`AuthRepositoryTest`).
+
+### Username, not e-mail
+`users` identifies by a `username` field; e-mail is optional and login alerts are off.
+- **Why:** there is no mail server, so an address would do nothing. A forgotten password is reset
+  in the dashboard.
+
+### A token lasts 180 days (tentative)
+- **Why:** the phone can be offline for weeks, and PocketBase's default is 5 days. An expired
+  token can't be renewed; the password has to be typed again.
+- **Revisit if:** a lost phone is a worry. Changing the password ends every token at once.
+
+### Photos are readable by anyone who knows a file's address
+Listing the `photos` collection needs the login; the files themselves are not `Protected`.
+- **Why:** a protected file needs a short-lived token in its address, so the app could not cache
+  it. The stored names have a random suffix.
 
 ## Episode catalog
 
 A custom endpoint (`GET /api/catalog`) fetches both feeds, normalizes them and returns one
 JSON catalog. **Episodes are not stored on the server.** The response is cached in memory
 for ten minutes (and the old one is served if the feeds fail) and carries an ETag, so
-unchanged catalogs cost almost nothing. The target is the same auth as sync; until slice 7
-the endpoint is open.
+unchanged catalogs cost almost nothing. It needs the user's login, because it contains the
+feeds' audio URLs and Papaya's carry a secret token.
 - **Why not store episodes:** a stored copy needs its own sync job and can drift from the
   feeds; with one user, computing on request is cheap.
-- **Assumes:** until auth exists the server is reachable from the home network only. The
-  catalog contains the feeds' audio URLs, and Papaya's carry a secret token.
 - **Revisit if:** fetching the feeds becomes slow or unreliable.
 
 ### The server reads clean feeds; Papaya still needs rules
@@ -93,8 +116,8 @@ write to Room first, send when there is a network, run it as background work.
 
 - Listen events are appended; never edited. Seeded ones (`seed:` IDs) are the exception:
   seeding again deletes them.
-- The app's listen IDs are unlikely to fit PocketBase's default record ID; check before
-  designing the collection.
+- The app's listen IDs can't be PocketBase record IDs: the default is 15 characters of
+  `[a-z0-9]`, and `:` and `.`, both found in seeded IDs, are forbidden whatever the pattern.
 - Positions: last write wins, judged by when the device wrote it, not when it arrived. The
   server discards a write older than what it has.
 - Incremental pulls with a server version cursor.

@@ -151,6 +151,10 @@ Update later (new image, same data):
 
 In your reverse proxy, forward a hostname to:  ekko-server  port 8090  (http)
 
-The catalog has no login yet (it comes with the sync work). Keep the hostname reachable
-from your home network only until then.
+Then open the dashboard (https://<your hostname>/_/) and create your user in the "users"
+collection with a username and a password. Upload photos to "photos". Enter the address,
+username and password in the app.
+
+If you make the hostname reachable from the internet, consider blocking /_/ (the dashboard) in
+your reverse proxy and using it from home only.
 NEXT

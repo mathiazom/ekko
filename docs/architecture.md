@@ -39,7 +39,9 @@ sees the original feeds. See `server.md#episode-catalog`.
 ### The server address is entered in the app
 The address is stored in DataStore, never compiled in. Debug builds take a development
 default from the uncommitted `local.properties` (`ekko.serverAddress`); release builds start
-with none. The first-launch flow (slice 10) is where it is asked for.
+with none. It is asked for, with the login, in a dialog that shows while signed out; the
+first-launch flow (slice 10) will replace it. The login token is kept in the same DataStore,
+unencrypted: app-private storage is enough for it.
 - **Why:** the repo and its releases are public, and an address in the APK can be read by
   anyone who downloads it.
 - **Rejected:** a build-time secret in the release workflow — it still ends up inside the

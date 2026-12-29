@@ -14,6 +14,8 @@ import no.oterbust.ekko.debug.DebugActions
 import no.oterbust.ekko.ui.main.DownloadWarningButton
 import no.oterbust.ekko.ui.main.MainScreen
 import no.oterbust.ekko.ui.main.MainViewModel
+import no.oterbust.ekko.ui.setup.ConnectDialog
+import no.oterbust.ekko.ui.setup.ConnectViewModel
 import no.oterbust.ekko.ui.setup.SeedHistoryDialog
 import no.oterbust.ekko.ui.setup.SeedHistoryViewModel
 import no.oterbust.ekko.ui.theme.EkkoTheme
@@ -23,6 +25,8 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     private val seedViewModel: SeedHistoryViewModel by viewModels()
+
+    private val connectViewModel: ConnectViewModel by viewModels()
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -50,7 +54,8 @@ class MainActivity : ComponentActivity() {
                     onUndoRewind = viewModel::undoRewind,
                     onSwitchLane = viewModel::switchLane,
                     onSetUpHistory = seedViewModel::open,
-                    onSaveAddress = viewModel::saveAddress,
+                    onConnect = connectViewModel::open,
+                    onRetryLoading = viewModel::retryLoading,
                     downloadWarning = {
                         val warning by viewModel.downloadWarning.collectAsStateWithLifecycle()
                         DownloadWarningButton(
@@ -60,6 +65,12 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     debugActions = { DebugActions() }
+                )
+                val connectDialog by connectViewModel.state.collectAsStateWithLifecycle()
+                ConnectDialog(
+                    state = connectDialog,
+                    onConnect = connectViewModel::connect,
+                    onDismiss = connectViewModel::dismiss
                 )
                 val seedDialog by seedViewModel.state.collectAsStateWithLifecycle()
                 SeedHistoryDialog(
