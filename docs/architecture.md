@@ -81,7 +81,8 @@ running, and moving to the next one moves the lane. The screen changes lanes by 
 ### The sleep timer is shared in memory
 `SleepTimer` is a singleton: the screen sets it, and `SleepTimerController` in the playback
 service makes the player obey it. The timer is gone if the process is killed; the length of
-one that stopped playback is stored with the saved position, for the rewind.
+one that stopped playback is stored with the saved position, for the rewind. `RewindNotice` is
+shared the same way in the other direction: the service sets it and the screen reads it.
 - **Why:** screen and service share a process, and the screen needs the state back.
 - **Rejected:** Media3 custom session commands — the state would return through session extras.
   `ExoPlayer.createMessage` — tied to a media position, so seeks and transitions move it.

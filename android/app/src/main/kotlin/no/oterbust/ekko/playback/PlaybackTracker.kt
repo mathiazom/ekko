@@ -31,12 +31,15 @@ class PlaybackTracker(
     private val repository: ListeningRepository,
     private val clock: Clock,
     private val scope: CoroutineScope,
-    private val sleepTimer: SleepTimer
+    private val sleepTimer: SleepTimer,
+    private val rewindNotice: RewindNotice
 ) : Player.Listener {
     /** Whether the current playthrough has already been counted as a listen. */
     private var listenRecorded = false
 
     private var periodicSave: Job? = null
+
+    private var noticeExpiry: Job? = null
 
     /** The stretch of playback going on now, or null while nothing is heard. */
     private var session: ListeningSession? = null
@@ -71,6 +74,7 @@ class PlaybackTracker(
         val leftEpisodeId = oldPosition.mediaItem?.mediaId
         when (reason) {
             Player.DISCONTINUITY_REASON_SEEK -> {
+                rewindNotice.clear()
                 // A seek to another item moves on from a finished episode, and must not touch
                 // the saved position of the next one.
                 if (leftEpisodeId == newPosition.mediaItem?.mediaId) saveProgress()
@@ -105,6 +109,7 @@ class PlaybackTracker(
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         listenRecorded = false
+        rewindNotice.clear()
         if (player.isPlaying) {
             startSession()
         }
@@ -151,7 +156,21 @@ class PlaybackTracker(
             // Another episode may have been loaded while the position was read.
             if (player.currentEpisodeId != episodeId) return@launch
             val rewind = rewindFor(clock.now() - position.updatedAt, position.stoppedByTimer)
-            player.seekTo(maxOf(0, (position.position - rewind).inWholeMilliseconds))
+            val resumeAt = (position.position - rewind).coerceAtLeast(Duration.ZERO)
+            // No rewind, or already at the start: nothing moves, so there is nothing to show.
+            if (resumeAt == position.position) return@launch
+            player.seekTo(resumeAt.inWholeMilliseconds)
+            // After the seek, which clears the notice like any other.
+            showNotice(Rewind(from = position.position, to = resumeAt))
+        }
+    }
+
+    private fun showNotice(rewind: Rewind) {
+        noticeExpiry?.cancel()
+        rewindNotice.show(rewind)
+        noticeExpiry = scope.launch {
+            delay(rewindNoticeDuration)
+            rewindNotice.clear()
         }
     }
 
@@ -180,6 +199,9 @@ class PlaybackTracker(
     /** Called before the player is released. */
     fun release() {
         savePeriodically(false)
+        // The scope outlives the service, and so would the notice and its timer.
+        noticeExpiry?.cancel()
+        rewindNotice.clear()
         if (player.isPlaying) saveProgress()
         endSession()
     }

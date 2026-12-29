@@ -36,6 +36,8 @@ import no.oterbust.ekko.model.SleepSetting
 import no.oterbust.ekko.model.SleepTimerState
 import no.oterbust.ekko.playback.PlaybackController
 import no.oterbust.ekko.playback.PlaybackUiState
+import no.oterbust.ekko.playback.Rewind
+import no.oterbust.ekko.playback.RewindNotice
 import no.oterbust.ekko.playback.SleepTimer
 
 private val positionPollInterval = 500.milliseconds
@@ -67,7 +69,8 @@ class MainViewModel @Inject constructor(
     private val sleepTimer: SleepTimer,
     private val sleepSettings: SleepSettings,
     private val downloads: DownloadRepository,
-    private val clock: Clock
+    private val clock: Clock,
+    rewindNotice: RewindNotice
 ) : ViewModel() {
     private val loadFailed = MutableStateFlow(false)
 
@@ -115,6 +118,8 @@ class MainViewModel @Inject constructor(
         SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
         null
     )
+
+    val rewind: StateFlow<Rewind?> = rewindNotice.rewind
 
     init {
         // Connecting starts the service, which loads the active lane into the player.
@@ -164,6 +169,10 @@ class MainViewModel @Inject constructor(
     fun seekBack() = playback.seekBack()
 
     fun seekForward() = playback.seekForward()
+
+    fun undoRewind() {
+        rewind.value?.let { playback.seekTo(it.from) }
+    }
 
     override fun onCleared() {
         playback.release()

@@ -5,6 +5,9 @@
     <string name="main_pause">pause</string>
     <string name="main_seek_back">−30 s</string>
     <string name="main_seek_forward">+30 s</string>
+    <string name="main_rewound_seconds">Spolte tilbake %1$d s</string>
+    <string name="main_rewound_minutes">Spolte tilbake %1$d min</string>
+    <string name="main_rewind_undo">Angre</string>
     <string name="main_loading">Henter episoder …</string>
     <string name="main_load_failed">Kunne ikke hente episoder</string>
     <string name="main_server_address">Serveradresse</string>

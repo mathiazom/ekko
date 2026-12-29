@@ -29,6 +29,7 @@ import no.oterbust.ekko.model.SavedPosition
 import no.oterbust.ekko.model.SleepSetting
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -51,6 +52,7 @@ class PlaybackTrackerTest {
     private val player get() = testPlayer.exo
     private lateinit var tracker: PlaybackTracker
     private val sleepTimer = SleepTimer(clock)
+    private val rewindNotice = RewindNotice()
 
     @Before
     fun setUp() {
@@ -78,7 +80,14 @@ class PlaybackTrackerTest {
     private fun test(duration: Duration? = 1.hours, body: suspend TestScope.() -> Unit) =
         runTest(dispatcher) {
             testPlayer = TestPlayer(duration)
-            tracker = PlaybackTracker(player, repository, clock, backgroundScope, sleepTimer)
+            tracker = PlaybackTracker(
+                player,
+                repository,
+                clock,
+                backgroundScope,
+                sleepTimer,
+                rewindNotice
+            )
             player.addListener(tracker)
             body()
             player.release()
@@ -153,6 +162,15 @@ class PlaybackTrackerTest {
     private suspend fun saved(): SavedPosition? = repository.savedPosition(EPISODE)
 
     private suspend fun listens(): Int = repository.history(EPISODE).first().count
+
+    private fun shownRewind(): Rewind? = rewindNotice.rewind.value
+
+    /** Ten minutes in, resumed after two hours: a rewind of 15 seconds. */
+    private suspend fun TestScope.resumeWithRewind() {
+        savedEarlier(10.minutes, ago = 2.hours)
+        load(at = 10.minutes)
+        play()
+    }
 
     private fun position(): Duration = player.currentPosition.milliseconds
 
@@ -367,6 +385,113 @@ class PlaybackTrackerTest {
         play()
 
         assertEquals(20.minutes, position())
+    }
+
+    @Test
+    fun `a rewind is shown with where it came from and went to`() = test {
+        resumeWithRewind()
+
+        assertEquals(Rewind(from = 10.minutes, to = 10.minutes - 15.seconds), shownRewind())
+    }
+
+    @Test
+    fun `a rewind after a sleep timer is shown too`() = test {
+        clock.now = noon - 8.hours
+        repository.savePosition(EPISODE, 30.minutes, stoppedByTimer = 20.minutes)
+        clock.now = noon
+        load(at = 30.minutes)
+
+        play()
+
+        assertEquals(Rewind(from = 30.minutes, to = 25.minutes), shownRewind())
+    }
+
+    @Test
+    fun `nothing is shown when a short pause does not rewind`() = test {
+        load()
+        play()
+        listenFor(3.minutes)
+        pause()
+
+        play()
+
+        assertNull(shownRewind())
+    }
+
+    @Test
+    fun `nothing is shown when the position was already at the start`() = test {
+        savedEarlier(Duration.ZERO, ago = 2.days)
+        load()
+
+        play()
+
+        assertNull(shownRewind())
+    }
+
+    @Test
+    fun `a shown rewind goes away after 10 seconds`() = test {
+        resumeWithRewind()
+
+        wait(9.seconds)
+        assertNotNull(shownRewind())
+
+        wait(2.seconds)
+        assertNull(shownRewind())
+    }
+
+    @Test
+    fun `a newer rewind gets its own 10 seconds`() = test {
+        resumeWithRewind()
+        wait(8.seconds)
+        pause()
+        clock.now += 2.minutes
+
+        play()
+        wait(8.seconds)
+
+        assertNotNull(shownRewind())
+    }
+
+    @Test
+    fun `seeking takes the shown rewind away`() = test {
+        resumeWithRewind()
+
+        seek(to = 20.minutes)
+
+        assertNull(shownRewind())
+    }
+
+    @Test
+    fun `changing episode takes the shown rewind away`() = test {
+        resumeWithRewind()
+
+        player.setMediaItem(item(2))
+        settle()
+
+        assertNull(shownRewind())
+    }
+
+    @Test
+    fun `releasing takes the shown rewind away`() = test {
+        resumeWithRewind()
+
+        tracker.release()
+        settle()
+
+        assertNull(shownRewind())
+    }
+
+    // Undo is an ordinary seek to where the rewind came from.
+    @Test
+    fun `an undone rewind stays undone`() = test {
+        resumeWithRewind()
+
+        seek(to = 10.minutes)
+        pause()
+        play()
+
+        assertEquals(10.minutes, position())
+        assertEquals(10.minutes, saved()?.position)
     }
 
     @Test

@@ -1,11 +1,14 @@
 package no.oterbust.ekko.ui.main
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardActions
@@ -15,9 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.time.Duration.Companion.minutes
 import no.oterbust.ekko.R
 import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.Era
@@ -37,8 +44,10 @@ import no.oterbust.ekko.model.dateText
 import no.oterbust.ekko.model.monthText
 import no.oterbust.ekko.model.weekdayText
 import no.oterbust.ekko.playback.PlaybackUiState
+import no.oterbust.ekko.playback.Rewind
 
 private const val DESCRIPTION_MAX_LINES = 6
+private const val REWIND_ANIMATION_MS = 600
 
 @Composable
 fun MainScreen(
@@ -49,6 +58,8 @@ fun MainScreen(
     onPlayPause: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
+    rewind: Rewind?,
+    onUndoRewind: () -> Unit,
     onSwitchLane: (Lane) -> Unit,
     onSetUpHistory: () -> Unit,
     onSaveAddress: (String) -> Unit,
@@ -77,6 +88,8 @@ fun MainScreen(
             }
             Controls(
                 state = state.playback,
+                rewind = rewind,
+                onUndoRewind = onUndoRewind,
                 onPlayPause = onPlayPause,
                 onSeekBack = onSeekBack,
                 onSeekForward = onSeekForward
@@ -178,14 +191,23 @@ private fun NoEpisode(loadFailed: Boolean, serverAddress: String, onSaveAddress:
 @Composable
 private fun Controls(
     state: PlaybackUiState,
+    rewind: Rewind?,
+    onUndoRewind: () -> Unit,
     onPlayPause: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit
 ) {
-    Text(
-        text = "${formatTime(state.positionMs)} / ${state.durationMs?.let(::formatTime) ?: "–"}",
-        style = MaterialTheme.typography.headlineMedium
-    )
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        val position = formatTime(rewindingPosition(state.positionMs, rewind))
+        Text(
+            text = "$position / ${state.durationMs?.let(::formatTime) ?: "–"}",
+            style = MaterialTheme.typography.headlineMedium
+        )
+        // Always takes its place, so that nothing moves when a notice appears.
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(48.dp)) {
+            rewind?.let { RewindLine(it, onUndoRewind) }
+        }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Button(onClick = onSeekBack, enabled = state.isConnected) {
             Text(stringResource(R.string.main_seek_back))
@@ -196,6 +218,33 @@ private fun Controls(
         Button(onClick = onSeekForward, enabled = state.isConnected) {
             Text(stringResource(R.string.main_seek_forward))
         }
+    }
+}
+
+/** [positionMs], but counting down from where playback had stopped when a rewind appears. */
+@Composable
+private fun rewindingPosition(positionMs: Long, rewind: Rewind?): Long {
+    // A new one for each rewind, so that not even the first frame shows the new position.
+    val progress = remember(rewind) { Animatable(0f) }
+    LaunchedEffect(progress) { progress.animateTo(1f, tween(REWIND_ANIMATION_MS)) }
+    val from = rewind?.from?.inWholeMilliseconds ?: return positionMs
+    return from + ((positionMs - from) * progress.value).toLong()
+}
+
+@Composable
+private fun RewindLine(rewind: Rewind, onUndo: () -> Unit) {
+    val distance = rewind.from - rewind.to
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = if (distance < 1.minutes) {
+                stringResource(R.string.main_rewound_seconds, distance.inWholeSeconds)
+            } else {
+                stringResource(R.string.main_rewound_minutes, distance.inWholeMinutes)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextButton(onClick = onUndo) { Text(stringResource(R.string.main_rewind_undo)) }
     }
 }
 

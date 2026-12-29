@@ -51,6 +51,11 @@ current episode's position never expires, and that holds for every lane's curren
 Resuming rewinds a little after a short pause and more after days.
 - **Why:** restores context without making you hunt for it.
 
+The app says how far it went back and offers to undo, for a few seconds after resuming. The
+notification and lock screen just jump.
+- **Why:** an unexplained jump looks like a fault, and a long one after a sleep timer is wrong if
+  you never fell asleep.
+
 ### Continue only with a sleep timer
 Without a timer, when an episode ends the next one is queued **paused**. With a timer,
 playback continues until the timer ends.

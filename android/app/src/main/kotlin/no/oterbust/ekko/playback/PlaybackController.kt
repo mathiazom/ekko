@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import javax.inject.Inject
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,6 +72,10 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
 
     fun seekForward() {
         controller?.seekForward()
+    }
+
+    fun seekTo(position: Duration) {
+        controller?.seekTo(position.inWholeMilliseconds)
     }
 
     fun refresh() {

@@ -14,7 +14,8 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   the sleep timer, running on into the next episode while it lasts. Marker stand-in: a dialog
   behind a long-press on Kronologisk sets the marker and seeds undated listens. Debug-only
   buttons seek near the end and set a 1-minute timer. Slice 6: each lane's coming episodes are
-  downloaded on wifi and played from the cache, with a warning and a mobile-data override.
+  downloaded on wifi and played from the cache, with a warning and a mobile-data override. Since
+  then: the screen shows the rewind on resume, with undo.
 - **Next:** slice 7 (`/slice-start`). v0.4.0 is released and checked on the phone.
 - **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed
   (Android 12+ may refuse the start from `PlatformScheduler`; `WorkManagerScheduler` is the

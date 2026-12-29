@@ -38,6 +38,8 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var sleepTimer: SleepTimer
 
+    @Inject lateinit var rewindNotice: RewindNotice
+
     @Inject lateinit var downloads: Downloads
 
     @Inject lateinit var downloadCache: Cache
@@ -98,8 +100,9 @@ class PlaybackService : MediaSessionService() {
             .build()
         // The tracker listens first: it must read where an episode ended before QueueSync
         // moves the player on.
-        tracker = PlaybackTracker(player, listening, clock, scope, sleepTimer)
-            .also(player::addListener)
+        tracker =
+            PlaybackTracker(player, listening, clock, scope, sleepTimer, rewindNotice)
+                .also(player::addListener)
         sleepTimerController = SleepTimerController(player, sleepTimer, clock, scope)
             .also(SleepTimerController::start)
         queueSync = QueueSync(player, lanes, listening, clock, scope) { it.toMediaItem(this) }

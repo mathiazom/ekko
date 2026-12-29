@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
             EkkoTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 val sleep by viewModel.sleep.collectAsStateWithLifecycle()
+                val rewind by viewModel.rewind.collectAsStateWithLifecycle()
                 MainScreen(
                     state = state,
                     sleep = sleep,
@@ -45,6 +46,8 @@ class MainActivity : ComponentActivity() {
                     onPlayPause = viewModel::togglePlayPause,
                     onSeekBack = viewModel::seekBack,
                     onSeekForward = viewModel::seekForward,
+                    rewind = rewind,
+                    onUndoRewind = viewModel::undoRewind,
                     onSwitchLane = viewModel::switchLane,
                     onSetUpHistory = seedViewModel::open,
                     onSaveAddress = viewModel::saveAddress,
