@@ -17,6 +17,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
+import java.lang.Exception
 import javax.inject.Singleton
 import no.oterbust.ekko.download.Downloads
 import no.oterbust.ekko.download.Media3Downloads
@@ -28,6 +29,8 @@ private const val DOWNLOAD_DIRECTORY = "downloads"
 @InstallIn(SingletonComponent::class)
 @OptIn(UnstableApi::class)
 object DownloadModule {
+    // A metered wifi, such as a phone hotspot, does not count as wifi.
+    private val wifiOnly = Requirements(Requirements.NETWORK_UNMETERED)
 
     @Provides
     @Singleton
@@ -61,10 +64,22 @@ object DownloadModule {
         // Runs each download on the thread the manager already starts for it.
         Runnable::run
     ).apply {
-        // Wifi only. A metered wifi, such as a phone hotspot, does not count.
-        requirements = Requirements(Requirements.NETWORK_UNMETERED)
+        requirements = wifiOnly
+        returnToWifiWhenDone(this)
     }
 
     @Provides
     fun downloads(media3Downloads: Media3Downloads): Downloads = media3Downloads
+
+    // Mobile data is allowed for one batch (Media3Downloads.allowMobileData).
+    private fun returnToWifiWhenDone(manager: DownloadManager) {
+        manager.addListener(object : DownloadManager.Listener {
+            // Idle also when downloads wait for a network, so check that none are left.
+            override fun onIdle(downloadManager: DownloadManager) {
+                if (downloadManager.currentDownloads.isEmpty()) {
+                    downloadManager.requirements = wifiOnly
+                }
+            }
+        })
+    }
 }

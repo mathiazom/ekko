@@ -1,11 +1,13 @@
 package no.oterbust.ekko.ui.main
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -50,6 +52,7 @@ fun MainScreen(
     onSwitchLane: (Lane) -> Unit,
     onSetUpHistory: () -> Unit,
     onSaveAddress: (String) -> Unit,
+    downloadWarning: @Composable () -> Unit = {},
     debugActions: @Composable () -> Unit = {}
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -84,6 +87,13 @@ fun MainScreen(
                 onSetCustom = onSetCustomSleepTimer
             )
             debugActions()
+        }
+        // Over the column, so that nothing moves when a warning appears.
+        Box(
+            contentAlignment = Alignment.TopEnd,
+            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)
+        ) {
+            downloadWarning()
         }
     }
 }

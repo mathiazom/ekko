@@ -1,0 +1,61 @@
+package no.oterbust.ekko.download
+
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import no.oterbust.ekko.data.LaneRepository
+import no.oterbust.ekko.data.ListeningRepository
+import no.oterbust.ekko.model.DownloadStatus
+import no.oterbust.ekko.model.DownloadWarning
+import no.oterbust.ekko.model.EpisodeLength
+import no.oterbust.ekko.model.downloadWarning
+
+private data class DownloadsSnapshot(
+    val statuses: Map<String, DownloadStatus>,
+    val waitingForWifi: Boolean
+)
+
+/** The downloads as the screen needs them: whether to warn, and what can be done about it. */
+@Singleton
+class DownloadRepository @Inject constructor(
+    private val lanes: LaneRepository,
+    private val listening: ListeningRepository,
+    private val downloads: Downloads
+) {
+    private val snapshot: Flow<DownloadsSnapshot> = downloads.changes.conflate().map {
+        DownloadsSnapshot(
+            statuses = downloads.stored().associate { it.episodeId to it.status },
+            waitingForWifi = downloads.isWaitingForWifi
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val warning: Flow<DownloadWarning?> = lanes.activeLaneEpisodes
+        .flatMapLatest { episodes ->
+            val current = episodes.firstOrNull() ?: return@flatMapLatest flowOf(null)
+            val ahead = episodes.map { EpisodeLength(it.id, it.durationSeconds.seconds) }
+            combine(listening.position(current.id), snapshot) { position, downloads ->
+                downloadWarning(ahead, position, downloads.statuses, downloads.waitingForWifi)
+            }
+        }
+        .distinctUntilChanged()
+
+    fun downloadOverMobileData() = downloads.allowMobileData()
+
+    suspend fun retryFailed() {
+        val failedIds = downloads.stored()
+            .filter { it.status == DownloadStatus.FAILED }
+            .map { it.episodeId }
+            .toSet()
+        lanes.wantedEpisodes.first().filter { it.id in failedIds }.forEach(downloads::add)
+    }
+}

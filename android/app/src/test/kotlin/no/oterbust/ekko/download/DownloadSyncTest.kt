@@ -5,29 +5,12 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import no.oterbust.ekko.data.db.toEpisode
 import no.oterbust.ekko.data.episodeEntity
+import no.oterbust.ekko.model.DownloadStatus
 import no.oterbust.ekko.model.Episode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private fun episodes(vararg numbers: Int) = numbers.map { episodeEntity(it).toEpisode() }
-
-private class FakeDownloads : Downloads {
-    val stored = mutableMapOf<String, Boolean>()
-    val added = mutableListOf<String>()
-    val removed = mutableListOf<String>()
-
-    override suspend fun stored() = stored.map { (id, failed) -> StoredDownload(id, failed) }
-
-    override fun add(episode: Episode) {
-        added += episode.id
-        stored[episode.id] = false
-    }
-
-    override fun remove(episodeId: String) {
-        removed += episodeId
-        stored -= episodeId
-    }
-}
 
 class DownloadSyncTest {
     private val downloads = FakeDownloads()
@@ -36,7 +19,7 @@ class DownloadSyncTest {
 
     @Test
     fun `it adds what is missing, in the wanted order`() = runBlocking {
-        downloads.stored["rr:e2"] = false
+        downloads.stored["rr:e2"] = DownloadStatus.PENDING
 
         sync(this).apply(episodes(3, 2, 1))
 
@@ -46,9 +29,9 @@ class DownloadSyncTest {
 
     @Test
     fun `it removes what is no longer wanted, failed or not`() = runBlocking {
-        downloads.stored["rr:e1"] = false
-        downloads.stored["rr:e2"] = true
-        downloads.stored["rr:e3"] = false
+        downloads.stored["rr:e1"] = DownloadStatus.PENDING
+        downloads.stored["rr:e2"] = DownloadStatus.FAILED
+        downloads.stored["rr:e3"] = DownloadStatus.PENDING
 
         sync(this).apply(episodes(3))
 
@@ -58,7 +41,7 @@ class DownloadSyncTest {
 
     @Test
     fun `it tries a failed download again the first time`() = runBlocking {
-        downloads.stored["rr:e1"] = true
+        downloads.stored["rr:e1"] = DownloadStatus.FAILED
 
         sync(this).apply(episodes(1))
 
@@ -69,7 +52,7 @@ class DownloadSyncTest {
     fun `after that it leaves a failed download alone`() = runBlocking {
         val sync = sync(this)
         sync.apply(episodes(1))
-        downloads.stored["rr:e1"] = true
+        downloads.stored["rr:e1"] = DownloadStatus.FAILED
         downloads.added.clear()
 
         sync.apply(episodes(1, 2))

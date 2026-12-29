@@ -18,6 +18,13 @@
     <string name="playback_skip_back">30 sekunder tilbake</string>
     <string name="playback_skip_forward">30 sekunder frem</string>
     <string name="download_channel_name">Nedlastinger</string>
+    <string name="download_few_title">Snart tomt på telefonen</string>
+    <string name="download_few_text">Under %1$d timer er lastet ned. Resten venter på wifi.</string>
+    <string name="download_over_mobile">Last ned på mobildata</string>
+    <string name="download_failed_title">Nedlastingen feilet</string>
+    <string name="download_failed_text">Noen episoder ble ikke lastet ned. Prøv igjen. Sjekk lagringsplassen hvis det skjer flere ganger.</string>
+    <string name="download_retry">Prøv igjen</string>
+    <string name="download_close">Lukk</string>
     <string name="lane_chronological">Kronologisk</string>
     <string name="lane_unheard">Uhørt</string>
     <string name="lane_detour">Avstikker</string>

@@ -82,6 +82,10 @@ class ListeningRepository @Inject constructor(
         }
     }
 
+    /** How far into the episode playback has got, following along as it is saved. */
+    fun position(episodeId: String): Flow<Duration> =
+        positions.observePositionMs(episodeId).map { it?.milliseconds ?: Duration.ZERO }
+
     fun history(episodeId: String): Flow<ListenHistory> = events.observeHistory(episodeId)
 
     /** Stores a session, or how far it has got if it is already stored. */

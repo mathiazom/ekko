@@ -155,11 +155,13 @@ deleted as they're heard.
 
 ### When downloads need attention
 - Waiting for wifi with enough ahead: no hint on the main screen.
-- **Few left** (tentative rule: under ~2 hours ahead in the current lane): amber warning,
-  with an offer to download over mobile data.
-- **Failure not caused by connectivity** (storage full, server error): red. The only red
-  state.
-- **Why:** no wifi is normal and harmless until you're about to run out.
+- **Few left** (tentative rule: downloads waiting for wifi, and under ~2 hours ready to play
+  in the current lane): amber warning, with an offer to download over mobile data.
+- Mobile data is allowed until the download queue is empty, including what is added
+  meanwhile. Then it is wifi only again.
+- **A failed download:** red. The only red state.
+- **Why:** no wifi is normal and harmless until you're about to run out. Losing the network
+  leaves downloads waiting rather than failed, so failures are not sorted by cause.
 
 ## Sync status
 

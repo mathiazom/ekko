@@ -26,6 +26,7 @@ import no.oterbust.ekko.model.QueuedEpisode
 import no.oterbust.ekko.model.TimelineEntry
 import no.oterbust.ekko.model.currentIn
 import no.oterbust.ekko.model.isDetourCandidate
+import no.oterbust.ekko.model.laneEpisodes
 import no.oterbust.ekko.model.pickDetourStart
 import no.oterbust.ekko.model.seededListens
 import no.oterbust.ekko.model.unheardResume
@@ -57,8 +58,17 @@ class LaneRepository @Inject constructor(
     /** The episodes to have downloaded, in the order to fetch them (model/DownloadRules.kt). */
     val wantedEpisodes: Flow<List<Episode>> =
         combine(episodes.observeTimeline(), lanes.observeAll()) { timeline, laneEntities ->
-            val activeLane = laneEntities.active()?.lane ?: Lane.CHRONOLOGICAL
+            val activeLane = laneEntities.activeLane()
             wantedDownloads(activeLane, laneEntities.toStates(), timeline, clock.now())
+                .mapNotNull { episode(it) }
+        }.distinctUntilChanged()
+
+    /** What the active lane keeps downloaded, the current episode first. */
+    val activeLaneEpisodes: Flow<List<Episode>> =
+        combine(episodes.observeTimeline(), lanes.observeAll()) { timeline, laneEntities ->
+            val activeLane = laneEntities.activeLane()
+            val laneStates = laneEntities.toStates()
+            laneEpisodes(activeLane, activeLane, laneStates, timeline, clock.now())
                 .mapNotNull { episode(it) }
         }.distinctUntilChanged()
 
@@ -191,7 +201,7 @@ class LaneRepository @Inject constructor(
     ): LaneQueue? {
         val now = clock.now()
         val laneStates = laneEntities.toStates()
-        val lane = laneEntities.active()?.lane ?: Lane.CHRONOLOGICAL
+        val lane = laneEntities.activeLane()
         val currentEpisodeId = currentIn(lane, laneStates[lane], timeline) ?: return null
         val currentEpisode = episode(currentEpisodeId) ?: return null
 
@@ -211,4 +221,6 @@ class LaneRepository @Inject constructor(
     }
 
     private suspend fun episode(id: String): Episode? = episodes.find(id)?.toEpisode()
+
+    private fun List<LaneEntity>.activeLane(): Lane = active()?.lane ?: Lane.CHRONOLOGICAL
 }

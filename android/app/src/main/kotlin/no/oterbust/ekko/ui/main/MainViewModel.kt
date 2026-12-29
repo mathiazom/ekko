@@ -27,6 +27,8 @@ import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.data.settings.DEFAULT_CUSTOM_SLEEP_MINUTES
 import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.data.settings.SleepSettings
+import no.oterbust.ekko.download.DownloadRepository
+import no.oterbust.ekko.model.DownloadWarning
 import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.LaneQueue
 import no.oterbust.ekko.model.ListenHistory
@@ -64,6 +66,7 @@ class MainViewModel @Inject constructor(
     listening: ListeningRepository,
     private val sleepTimer: SleepTimer,
     private val sleepSettings: SleepSettings,
+    private val downloads: DownloadRepository,
     private val clock: Clock
 ) : ViewModel() {
     private val loadFailed = MutableStateFlow(false)
@@ -107,6 +110,12 @@ class MainViewModel @Inject constructor(
             SleepUiState()
         )
 
+    val downloadWarning: StateFlow<DownloadWarning?> = downloads.warning.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
+        null
+    )
+
     init {
         // Connecting starts the service, which loads the active lane into the player.
         playback.connect()
@@ -118,6 +127,12 @@ class MainViewModel @Inject constructor(
             }
         }
         refresh()
+    }
+
+    fun downloadOverMobileData() = downloads.downloadOverMobileData()
+
+    fun retryDownloads() {
+        viewModelScope.launch { downloads.retryFailed() }
     }
 
     fun switchLane(lane: Lane) {

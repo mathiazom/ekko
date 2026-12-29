@@ -110,6 +110,17 @@ class LaneRepositoryTest {
     }
 
     @Test
+    fun `the active lane's episodes start with the current one`() = runBlocking {
+        store(1, 2, 3, 4, 5, 6)
+        heard(1)
+        switchTo(Lane.UNHEARD)
+
+        val ids = repository.activeLaneEpisodes.first().map { it.id }
+
+        assertEquals(listOf("rr:e2", "rr:e3", "rr:e4", "rr:e5"), ids)
+    }
+
+    @Test
     fun `there is no queue without episodes`() = runBlocking {
         assertNull(repository.queue.first())
     }

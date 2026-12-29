@@ -8,10 +8,15 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
+import androidx.media3.exoplayer.scheduler.Requirements
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
+import no.oterbust.ekko.model.DownloadStatus
 import no.oterbust.ekko.model.Episode
 
 /**
@@ -23,6 +28,35 @@ class Media3Downloads @Inject constructor(
     @ApplicationContext private val context: Context,
     private val downloadManager: DownloadManager
 ) : Downloads {
+    override val changes: Flow<Unit> = callbackFlow {
+        val listener = object : DownloadManager.Listener {
+            override fun onDownloadChanged(
+                downloadManager: DownloadManager,
+                download: Download,
+                finalException: Exception?
+            ) {
+                trySend(Unit)
+            }
+
+            override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
+                trySend(Unit)
+            }
+
+            override fun onWaitingForRequirementsChanged(
+                downloadManager: DownloadManager,
+                waitingForRequirements: Boolean
+            ) {
+                trySend(Unit)
+            }
+        }
+        downloadManager.addListener(listener)
+        trySend(Unit)
+        awaitClose { downloadManager.removeListener(listener) }
+    }
+
+    override val isWaitingForWifi: Boolean
+        get() = downloadManager.isWaitingForRequirements
+
     // The index is a database read that blocks its thread.
     override suspend fun stored(): List<StoredDownload> = withContext(Dispatchers.IO) {
         downloadManager.downloadIndex.getDownloads().use { cursor ->
@@ -30,11 +64,16 @@ class Media3Downloads @Inject constructor(
                 while (cursor.moveToNext()) {
                     val download = cursor.download
                     if (download.state == Download.STATE_REMOVING) continue
-                    val failed = download.state == Download.STATE_FAILED
-                    add(StoredDownload(download.request.id, failed))
+                    add(StoredDownload(download.request.id, statusOf(download)))
                 }
             }
         }
+    }
+
+    private fun statusOf(download: Download) = when (download.state) {
+        Download.STATE_COMPLETED -> DownloadStatus.DOWNLOADED
+        Download.STATE_FAILED -> DownloadStatus.FAILED
+        else -> DownloadStatus.PENDING
     }
 
     override fun add(episode: Episode) {
@@ -50,6 +89,16 @@ class Media3Downloads @Inject constructor(
             context,
             EkkoDownloadService::class.java,
             episodeId,
+            false
+        )
+    }
+
+    override fun allowMobileData() {
+        DownloadService.sendSetRequirements(
+            context,
+            EkkoDownloadService::class.java,
+            // Any network. DownloadModule goes back to wifi only afterward.
+            Requirements(Requirements.NETWORK),
             false
         )
     }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import no.oterbust.ekko.debug.DebugActions
+import no.oterbust.ekko.ui.main.DownloadWarningButton
 import no.oterbust.ekko.ui.main.MainScreen
 import no.oterbust.ekko.ui.main.MainViewModel
 import no.oterbust.ekko.ui.setup.SeedHistoryDialog
@@ -47,6 +48,14 @@ class MainActivity : ComponentActivity() {
                     onSwitchLane = viewModel::switchLane,
                     onSetUpHistory = seedViewModel::open,
                     onSaveAddress = viewModel::saveAddress,
+                    downloadWarning = {
+                        val warning by viewModel.downloadWarning.collectAsStateWithLifecycle()
+                        DownloadWarningButton(
+                            warning = warning,
+                            onDownloadOverMobileData = viewModel::downloadOverMobileData,
+                            onRetry = viewModel::retryDownloads
+                        )
+                    },
                     debugActions = { DebugActions() }
                 )
                 val seedDialog by seedViewModel.state.collectAsStateWithLifecycle()
