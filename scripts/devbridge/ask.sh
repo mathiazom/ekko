@@ -12,6 +12,7 @@
 #   scripts/devbridge/ask.sh rotate <portrait|landscape>
 #   scripts/devbridge/ask.sh shade <open|close>
 #   scripts/devbridge/ask.sh tap <x> <y>     # pixels; find them in the ui-tree bounds
+#   scripts/devbridge/ask.sh text <string>     # into the focused field; letters, digits, ._:/@- and space
 #   scripts/devbridge/ask.sh media-state     # the platform's view of media sessions
 set -eu
 

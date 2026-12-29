@@ -119,6 +119,15 @@ run_request() {
       fi
       adb shell input tap "$x" "$y" >"$out/out.txt" 2>&1
       ;;
+    text)
+      # Types into the focused field. `adb shell` runs its arguments through a shell on the
+      # device, so only characters that mean nothing to a shell are let through. Spaces are
+      # sent as %s, which is how `input text` spells them. The bridge prints every request,
+      # so this is for test values only.
+      re='^[A-Za-z0-9._:/@ -]{1,100}$'
+      [[ "$arg" =~ $re && "$arg" != -* ]] || { echo "bad text" >"$out/out.txt"; return 2; }
+      adb shell input text "${arg// /%s}" >"$out/out.txt" 2>&1
+      ;;
     media-state)
       # Read-only: the platform's view of every media session (state, position, actions).
       adb shell dumpsys media_session >"$out/out.txt" 2>&1
