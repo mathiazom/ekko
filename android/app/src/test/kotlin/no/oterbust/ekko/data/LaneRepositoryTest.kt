@@ -92,6 +92,23 @@ class LaneRepositoryTest {
         repository.switchTo(lane)
     }
 
+    private suspend fun wantedIds() = repository.wantedEpisodes.first().map { it.id }
+
+    @Test
+    fun `the wanted episodes follow the active lane, without compilations`() = runBlocking {
+        store(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+        database.episodeDao().upsertAll(listOf(episodeEntity(2, compilation = true)))
+        heard(1, 3, 4, 5)
+
+        val chronologicalFirst = listOf(1, 3, 4, 5, 6, 7, 8, 9).map { "rr:e$it" }
+        assertEquals(chronologicalFirst, wantedIds())
+
+        switchTo(Lane.UNHEARD)
+
+        val unheardFirst = listOf(6, 7, 8, 9, 1, 3, 4, 5).map { "rr:e$it" }
+        assertEquals(unheardFirst, wantedIds())
+    }
+
     @Test
     fun `there is no queue without episodes`() = runBlocking {
         assertNull(repository.queue.first())

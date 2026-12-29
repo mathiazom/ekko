@@ -17,6 +17,7 @@
     <string name="era_papaya">Papaya</string>
     <string name="playback_skip_back">30 sekunder tilbake</string>
     <string name="playback_skip_forward">30 sekunder frem</string>
+    <string name="download_channel_name">Nedlastinger</string>
     <string name="lane_chronological">Kronologisk</string>
     <string name="lane_unheard">Uhørt</string>
     <string name="lane_detour">Avstikker</string>

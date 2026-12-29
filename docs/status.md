@@ -3,7 +3,8 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** marker stand-in and MVP release: code done, not released yet.
+- **Current slice:** 6, downloads. Round 1 (automatic downloads, offline playback) works on the
+  emulator. Round 2 (warnings, mobile-data override) is not started.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
@@ -14,13 +15,15 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   the sleep timer, running on into the next episode while it lasts. Marker stand-in: a dialog
   behind a long-press on Kronologisk sets the marker and seeds undated listens. Debug-only
   buttons seek near the end and set a 1-minute timer.
-- **Next:** release, as in `plan.md`: redeploy the server (the catalog route is now
-  `/api/catalog`), `scripts/release.sh minor`, then check on the phone. Use it for a while, then
-  `/slice-start` for downloads or the episode list.
-- **Not yet seen on a device:** position expiry; the sound of the fade and stop (the emulator
+- **Next:** `/review` and commit round 1, then `/gaps` for round 2. v0.4.0 is released and
+  checked on the phone.
+- **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed;
+  downloaded files being deleted; position expiry; the sound of the fade and stop (the emulator
   bridge can't record); flicking the custom timer wheel; seeding again, and a detour from a
   seeded episode (both unit tested).
-- **Loose ends:** instrumented-test skeleton; the media session accepts any controller (the
+- **Loose ends:** if something other than the screen or a headphone button creates the playback
+  service while the app is closed, `DownloadSync` may be refused a service start and crash (not
+  reproduced); instrumented-test skeleton; the media session accepts any controller (the
   `ExportedService` lint warning; `ControllerInfo.isTrusted()` would restrict it); rotation and
   lock screen checked by hand only; CI caching speed not measured; no JDK download resolver
   (add `foojay-resolver-convention` if a machine can't find JDK 25); the Papaya feed's secret

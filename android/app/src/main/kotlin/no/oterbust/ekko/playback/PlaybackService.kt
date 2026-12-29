@@ -5,7 +5,12 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C.AUDIO_CONTENT_TYPE_SPEECH
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -17,6 +22,8 @@ import no.oterbust.ekko.R
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
 import no.oterbust.ekko.di.ApplicationScope
+import no.oterbust.ekko.download.DownloadSync
+import no.oterbust.ekko.download.Downloads
 
 const val SEEK_INCREMENT_MS = 30_000L
 
@@ -31,6 +38,10 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var sleepTimer: SleepTimer
 
+    @Inject lateinit var downloads: Downloads
+
+    @Inject lateinit var downloadCache: Cache
+
     @Inject
     @ApplicationScope
     lateinit var scope: CoroutineScope
@@ -39,16 +50,22 @@ class PlaybackService : MediaSessionService() {
     private var tracker: PlaybackTracker? = null
     private var queueSync: QueueSync? = null
     private var sleepTimerController: SleepTimerController? = null
+    private var downloadSync: DownloadSync? = null
 
     override fun onCreate() {
         super.onCreate()
         mediaSession = createSession()
+        // Here because the lanes only move while this service runs.
+        downloadSync = DownloadSync(downloads, lanes.wantedEpisodes, scope)
+            .also(DownloadSync::start)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 
     override fun onDestroy() {
+        downloadSync?.release()
+        downloadSync = null
         sleepTimerController?.release()
         sleepTimerController = null
         queueSync?.release()
@@ -65,6 +82,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun createSession(): MediaSession {
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(cachedMediaSources())
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setContentType(AUDIO_CONTENT_TYPE_SPEECH)
@@ -90,6 +108,16 @@ class PlaybackService : MediaSessionService() {
             .setCallback(ResumptionCallback(lanes, listening, scope) { it.toMediaItem(this) })
             .setMediaButtonPreferences(skipButtons())
             .build()
+    }
+
+    // Plays downloaded audio from the cache and streams the rest. Streaming writes nothing:
+    // the cache never evicts, and only downloads are ever removed from it.
+    private fun cachedMediaSources(): MediaSource.Factory {
+        val dataSources = CacheDataSource.Factory()
+            .setCache(downloadCache)
+            .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
+            .setCacheWriteDataSinkFactory(null)
+        return DefaultMediaSourceFactory(this).setDataSourceFactory(dataSources)
     }
 
     private fun skipButtons(): List<CommandButton> = listOf(

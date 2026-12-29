@@ -139,7 +139,15 @@ The notification shows skip-30 buttons for the same actions. No special headphon
 ## Downloads
 
 ### Keep N ready per lane
-Each lane keeps its next episodes downloaded; default 3, adjustable. Wifi-only by default.
+Each lane keeps the episode it is on and the 3 after it downloaded, on wifi only. A metered
+wifi, such as a phone hotspot, does not count.
+
+### A detour is kept only while you are on it
+Switching away from Avstikker removes its downloads.
+- **Why:** switching back rolls a new start, so they would not be played.
+- **Assumes:** the lane control is the only way back into a detour.
+
+A newly rolled detour therefore needs network until it has downloaded.
 
 ### Extra episodes for trips
 The download center adds +5/+10/+20 from the **current lane** (tentative). Extras are

@@ -100,6 +100,21 @@ shade.
   content library.
 - **Revisit if:** the card is missed, or something else (a car, a watch) needs to browse episodes.
 
+## Downloads
+
+### Media3 downloads, with its index as the source of truth
+`DownloadSync` makes Media3's downloads match what the lanes want. Which episodes are
+downloaded is read from Media3's own index and not copied into Room.
+- **Why:** Media3 brings resume, constraints, a notification and playback from the same cache,
+  and a copy of its index could drift from it.
+- **Rejected:** WorkManager with our own downloader — all of that by hand. A user-initiated
+  data transfer job — only escapes a 6-hour limit we don't reach.
+
+### The episode ID is the cache key
+The download and the `MediaItem` both use it.
+- **Why:** the default key is the address, and Papaya's carries a token that may change.
+- **Assumes:** the audio file behind an episode never changes.
+
 ## Development environment
 
 ### Separate build directories for the sandbox

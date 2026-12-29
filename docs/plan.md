@@ -58,8 +58,8 @@ opens a temporary dialog that sets the marker and seeds the history.
 3. Use it for a while before choosing between downloads and the episode list.
 
 ## 6. Downloads
-Ready-per-lane, extras, wifi-only, urgency rules. First evaluate Media3's download support
-against plain background work, and record the choice.
+Ready-per-lane, wifi-only, urgency rules, with Media3's download support. In two rounds: first
+downloads that play offline, then the warnings and the mobile-data override.
 - **Developer writes:** scheduling, constraints, the urgency rule (tests provided).
 
 ## 7. Server: auth and sync collections
@@ -72,6 +72,7 @@ Design against `server.md#drift-that-sync-must-handle`.
 
 ## 9. Episode list and download center
 - Mostly Claude (UI); developer writes the queries.
+- Extra episodes for trips (+5/+10/+20), which live in the download center.
 
 ## 10. First launch
 Pairing flow, seeding history, choosing the marker's start. Replaces the temporary dialog
@@ -84,3 +85,6 @@ progress bar, transport icons, moon button and sleep sheet.
 
 ## Later
 Open questions in `product.md`; adaptive app icon; accessibility; startup performance.
+
+- **Offline die:** a rerolled detour is not downloaded, so Avstikker can't be rolled offline.
+  Approach: pick the next start in advance, store it and keep it downloaded.

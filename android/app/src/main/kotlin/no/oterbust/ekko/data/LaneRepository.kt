@@ -30,6 +30,7 @@ import no.oterbust.ekko.model.pickDetourStart
 import no.oterbust.ekko.model.seededListens
 import no.oterbust.ekko.model.unheardResume
 import no.oterbust.ekko.model.upcoming
+import no.oterbust.ekko.model.wantedDownloads
 
 // For a lane stored without having been switched to: any real switch is later.
 private val neverActivated = Instant.fromEpochMilliseconds(0)
@@ -52,6 +53,14 @@ class LaneRepository @Inject constructor(
         combine(episodes.observeTimeline(), lanes.observeAll(), ::queueFor)
             // Room emits on any write to a table it reads, also when the queue is the same.
             .distinctUntilChanged()
+
+    /** The episodes to have downloaded, in the order to fetch them (model/DownloadRules.kt). */
+    val wantedEpisodes: Flow<List<Episode>> =
+        combine(episodes.observeTimeline(), lanes.observeAll()) { timeline, laneEntities ->
+            val activeLane = laneEntities.active()?.lane ?: Lane.CHRONOLOGICAL
+            wantedDownloads(activeLane, laneEntities.toStates(), timeline, clock.now())
+                .mapNotNull { episode(it) }
+        }.distinctUntilChanged()
 
     /** Makes [lane] the active one. A detour is rolled anew every time, also when active. */
     suspend fun switchTo(lane: Lane) {
