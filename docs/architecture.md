@@ -30,7 +30,7 @@ era. Listen events and positions reference this ID, never the running number.
 The server reads both feeds, normalizes them and serves one JSON catalog. The app never
 sees the original feeds. See `server.md#episode-catalog`.
 - **Why:** normalization (dates, number, era, specials, clean descriptions) lives in one
-  place; one networking stack and one auth for catalog, images and sync.
+  place; one networking stack and one auth for catalog, images and backups.
 - **Rejected:** a merged RSS feed — moves format quirks into the app and has no place for
   derived fields. Parsing the original feeds in the app — puts feed URLs in a public repo.
 - **Contract:** a synthetic example response lives in the repo

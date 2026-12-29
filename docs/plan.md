@@ -69,12 +69,12 @@ a photo collection.
   request interceptor (tests provided).
 - **Learn:** PocketBase as a framework; token auth without server sessions.
 
-## 8. Sync
-Server collections for events, positions and state. Push events, last-write-wins positions,
-version cursor, retries; sync-problem hint.
-Design against `server.md#drift-that-sync-must-handle`.
-Scheduled server backups, copied off the disk, with a test restore: the server now holds history.
-- **Developer writes:** the sync worker and conflict rules (tests provided).
+## 8. Backup
+The app uploads snapshots of its listening data and restores the newest into an empty install;
+backup-problem hint. See `server.md#backup`.
+- **Developer writes:** access rules and pruning, export and import, the backup worker, the hint
+  rule (tests provided).
+- **Learn:** WorkManager; consistent export and import with Room.
 
 ## 9. Episode list and download center
 - Mostly Claude (UI); developer writes the queries.
@@ -92,5 +92,6 @@ progress bar, transport icons, moon button and sleep sheet.
 ## Later
 Open questions in `product.md`; adaptive app icon; accessibility; startup performance.
 
+- **Server backups:** none are scheduled (`server.md#no-scheduled-server-backups`).
 - **Offline die:** a rerolled detour is not downloaded, so Avstikker can't be rolled offline.
   Approach: pick the next start in advance, store it and keep it downloaded.

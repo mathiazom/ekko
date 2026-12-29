@@ -8,8 +8,10 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// Register adds the routes when the app starts serving.
+// Register adds the record hooks, and the routes when the app starts serving.
 func Register(app core.App, catalog http.Handler) {
+	pruneSnapshots(app)
+
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		// The catalog carries the audio addresses, which are private. It is large and repetitive
 		// JSON, which compresses well.

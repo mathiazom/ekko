@@ -35,7 +35,7 @@ Other lanes are icon-only, except Uhørt, which keeps its count.
 
 ## Status hints
 Nothing in the header in the normal state. Download problems: amber icon with a warning
-badge when few are left; red with "!" only for real failures. Sync problems: an amber pill
+badge when few are left; red with "!" only for real failures. Backup problems: an amber pill
 with the number of days, because it's rarer and needs to be noticed.
 
 ## Artwork has no overlays

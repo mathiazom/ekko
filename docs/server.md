@@ -1,4 +1,4 @@
-# Server and sync
+# Server and backup
 
 ## Setup
 
@@ -46,7 +46,7 @@ local, uncommitted files.
 
 ### Migrations only go forward
 Server migrations pass `nil` as their down function, as the app's Room migrations have none. A
-mistake is fixed with a new migration, or by restoring a backup.
+mistake is fixed with a new migration.
 - **Why:** a down path would be code that nothing runs and no test covers.
 - **Rejected:** writing them for `migrate down` — the command isn't registered.
 
@@ -108,38 +108,25 @@ published on a Friday (the regular episodes come out Monday to Wednesday).
   episode type to key on.
 - **Revisit if:** a Friday bonus episode is wrongly hidden.
 
-## Sync (design, to be refined in slice 8)
+## Backup
 
-The starting point is Android's
-[offline-first guide](https://developer.android.com/topic/architecture/data-layer/offline-first):
-write to Room first, send when there is a network, run it as background work.
+The server side is in place; the app's side is the rest of slice 8.
 
-- Listen events are appended; never edited. Seeded ones (`seed:` IDs) are the exception:
-  seeding again deletes them.
-- The app's listen IDs can't be PocketBase record IDs: the default is 15 characters of
-  `[a-z0-9]`, and `:` and `.`, both found in seeded IDs, are forbidden whatever the pattern.
-- Positions: last write wins, judged by when the device wrote it, not when it arrived. The
-  server discards a write older than what it has.
-- Incremental pulls with a server version cursor.
-- Runs as background work on the device, periodically and after changes.
+### The app uploads snapshots; nothing is synced
+The app uploads its listens, positions, lanes and listening sessions as one JSON snapshot when
+they have changed, at most daily. The server stores it in the `snapshots` collection, without
+looking inside, and keeps the newest 30. An app with no listening data restores the newest one as
+part of signing in. The user can add and read snapshots; only the dashboard can change or remove
+them.
+- **Why:** there is one phone, so the server only has to give the data back if that phone is lost
+  or reinstalled.
+- **Rejected:** record-level sync — an outbox, tombstones, conflict rules and a cursor, all to
+  keep a second device up to date that doesn't exist. Android Auto Backup — goes to Google Drive
+  on the system's schedule.
+- **Assumes:** one phone writes.
+- **Revisit if:** a second device is wanted.
 
-### Drift that sync must handle
-The phone can be offline for weeks, and the app and server are updated separately. Slice 8
-chooses how to handle each case, checks current guidance first and covers each with a test.
-
-- A write is sent twice because the reply was lost: it must not count twice.
-- Seeding again removes a listen that was already sent: it must go on the server too, and stay
-  gone.
-- A listen from before ekko has no date: the server must accept that.
-- A listening session is sent while it is still growing: its final end must arrive too.
-- A position written long ago arrives late: it must not replace a newer one.
-- A position cleared on finish: an older copy, on the server or another install, must not
-  bring it back.
-- The device clock is wrong: timestamp-based "last write wins" then picks the wrong one.
-- Data written before sync existed, or before an app update, is still unsent: it must all
-  reach the server.
-- An older app talks to a newer server: a rejected write stays on the phone, and server
-  changes stay backward compatible.
-- An app update adds a field: records pulled earlier don't have it locally.
-- The server is restored from a backup, so its cursor goes backwards.
-- A reinstalled app is empty: it pulls, and its emptiness never overwrites server data.
+### No scheduled server backups
+The phone's data and the server's snapshots are the two copies.
+- **Why:** they are on separate machines, and everything else on the server can be recreated.
+- **Revisit if:** the server holds something that exists nowhere else.

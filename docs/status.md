@@ -3,9 +3,8 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** none; 7 (auth and images) is closed but not deployed. To deploy: delete any
-  accounts in `users` on the homelab, install the new app, run `update.sh`, create the user and
-  pair.
+- **Current slice:** 8 (backup). Round 1 (server) is done; then the app (export, import,
+  worker), then the hint. Slice 7 is deployed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
@@ -19,8 +18,8 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   downloaded on wifi and played from the cache, with a warning and a mobile-data override. Since
   then: the screen shows the rewind on resume, with undo. Slice 7: one user, pairing from the app, a
   login on the catalog and a `photos` collection.
-- **Next:** deploy slice 7, then slice 8 (sync and server backups). The latest release tag is
-  v0.5.0.
+- **Next:** finish slice 8. The latest release tag is
+  v0.6.0.
 - **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed
   (Android 12+ may refuse the start from `PlatformScheduler`; `WorkManagerScheduler` is the
   alternative);

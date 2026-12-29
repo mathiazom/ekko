@@ -24,7 +24,7 @@ The UI shows date and `#number`. The number runs across both eras.
 ### A listen counts when the episode is finished
 Finished within a few seconds of the end. Each completed listen is an **event**; counts are
 derived.
-- **Why:** events merge cleanly across sync; a counter doesn't.
+- **Why:** an event keeps when each listen happened; a counter doesn't.
 - **Rejected:** a percentage threshold — the outros are short, so "finished" is clear.
 
 ### Listening time is recorded from the start
@@ -168,9 +168,9 @@ deleted as they're heard.
 - **Why:** no wifi is normal and harmless until you're about to run out. Losing the network
   leaves downloads waiting rather than failed, so failures are not sorted by cause.
 
-## Sync status
+## Backup status
 
-Shown only after sync has failed for an unexpectedly long time (a few days), with how long.
+Shown only after backups have failed for an unexpectedly long time (a few days), with how long.
 Explains that nothing is lost.
 
 ## Open questions
