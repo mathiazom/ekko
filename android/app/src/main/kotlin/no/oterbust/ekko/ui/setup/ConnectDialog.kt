@@ -193,5 +193,6 @@ private fun ConnectField(
 
 private fun SignInResult.messageRes() = when (this) {
     SignInResult.REJECTED -> R.string.connect_rejected
+    SignInResult.NEEDS_UPDATE -> R.string.connect_needs_update
     else -> R.string.connect_unreachable
 }

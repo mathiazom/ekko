@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import no.oterbust.ekko.data.network.ServerApiFactory
 import no.oterbust.ekko.data.network.SignInBody
+import no.oterbust.ekko.data.settings.BackupStore
 import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.data.settings.Session
 import no.oterbust.ekko.data.settings.SessionStore
@@ -22,7 +23,10 @@ enum class SignInResult {
     REJECTED,
 
     /** No usable answer: a bad address, no network or a server error. */
-    UNREACHABLE
+    UNREACHABLE,
+
+    /** The server has a backup that only a newer app can restore. */
+    NEEDS_UPDATE
 }
 
 // The login against our own server (docs/server.md#auth). AuthRepositoryTest spells out the rules.
@@ -30,7 +34,9 @@ enum class SignInResult {
 class AuthRepository @Inject constructor(
     private val apiFactory: ServerApiFactory,
     private val sessions: SessionStore,
-    private val settings: ServerSettings
+    private val settings: ServerSettings,
+    private val backups: BackupRepository,
+    private val backupStore: BackupStore
 ) {
     /** Whether there is a login for the server address in use. */
     val signedIn: Flow<Boolean> =
@@ -38,9 +44,16 @@ class AuthRepository @Inject constructor(
             session?.address == address
         }
 
-    /** Signs in, and on success makes [address] the server address. */
+    /** Signs in, restores a backup if due, and makes [address] the server address. */
     suspend fun signIn(address: String, username: String, password: String): SignInResult = try {
         val token = apiFactory.auth(address).signIn(SignInBody(username, password)).token
+        // Restored before the login is saved: an app that is signed in has checked for a backup,
+        // so an empty one can never start over and be backed up in its place.
+        if (backups.restore(apiFactory.backup(address, token)) == RestoreResult.NEWER_FORMAT) {
+            return SignInResult.NEEDS_UPDATE
+        }
+        // This may be another server, or a rebuilt one, without the data that was uploaded before.
+        backupStore.forgetUploadedHash()
         sessions.save(Session(token, address))
         settings.setAddress(address)
         SignInResult.SIGNED_IN

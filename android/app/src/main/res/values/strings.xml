@@ -20,6 +20,7 @@
     <string name="connect_dismiss">Ikke nå</string>
     <string name="connect_rejected">Feil brukernavn eller passord</string>
     <string name="connect_unreachable">Får ikke kontakt med serveren. Sjekk adressen.</string>
+    <string name="connect_needs_update">Sikkerhetskopien krever en nyere app. Oppdater og prøv igjen.</string>
     <string name="main_episode_meta">#%1$d · %2$s</string>
     <string name="main_history_none">Ikke hørt før</string>
     <string name="main_history">Hørt %1$d× · sist i %2$s</string>

@@ -1,0 +1,44 @@
+{
+  "formatVersion": 1,
+  "createdAt": "2026-12-24T12:00:00Z",
+  "listenEvents": [
+    {"id": "seed:rr:e1", "episodeId": "rr:e1"},
+    {"id": "listen-2", "episodeId": "rr:e2", "finishedAt": "2026-12-23T20:00:00Z"}
+  ],
+  "positions": [
+    {"episodeId": "rr:e3", "positionMs": 600000, "updatedAt": "2026-12-23T21:00:00Z"},
+    {
+      "episodeId": "rr:e4",
+      "positionMs": 90000,
+      "updatedAt": "2026-12-22T23:00:00Z",
+      "stoppedByTimerMs": 1200000
+    }
+  ],
+  "lanes": [
+    {
+      "lane": "CHRONOLOGICAL",
+      "episodeId": "rr:e3",
+      "finished": false,
+      "activatedAt": "2026-12-20T08:00:00Z",
+      "updatedAt": "2026-12-23T21:00:00Z"
+    },
+    {
+      "lane": "DETOUR",
+      "episodeId": "rr:e4",
+      "detourStartId": "rr:e4",
+      "finished": false,
+      "activatedAt": "2026-12-22T22:00:00Z",
+      "updatedAt": "2026-12-22T23:00:00Z"
+    }
+  ],
+  "listeningSessions": [
+    {
+      "id": "session-1",
+      "episodeId": "rr:e2",
+      "startPositionMs": 0,
+      "endPositionMs": 3600000,
+      "startedAt": "2026-12-23T19:00:00Z",
+      "endedAt": "2026-12-23T20:00:00Z"
+    }
+  ]
+}

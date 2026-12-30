@@ -15,7 +15,7 @@ data class LaneEntity(
     val finished: Boolean,
     /** When the lane was last switched to; the latest one is the active lane. */
     val activatedAt: Instant,
-    /** When the row was last written, for sync. */
+    /** When the row was last written. */
     val updatedAt: Instant
 )
 

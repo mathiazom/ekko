@@ -22,4 +22,7 @@ interface ListenEventDao {
         "SELECT COUNT(*) AS count, MAX(finishedAt) AS lastFinishedAt FROM listenevententity WHERE episodeId = :episodeId"
     )
     fun observeHistory(episodeId: String): Flow<ListenHistory>
+
+    @Query("SELECT * FROM listenevententity ORDER BY id")
+    suspend fun all(): List<ListenEventEntity>
 }

@@ -17,6 +17,10 @@ class ServerApiFactory @Inject constructor(private val client: OkHttpClient) {
         retrofit(address, token).create(CatalogApi::class.java)
 
     /** Throws IllegalArgumentException if [address] is not an http(s) URL. */
+    fun backup(address: String, token: String): BackupApi =
+        retrofit(address, token).create(BackupApi::class.java)
+
+    /** Throws IllegalArgumentException if [address] is not an http(s) URL. */
     fun auth(address: String, token: String? = null): AuthApi =
         retrofit(address, token).create(AuthApi::class.java)
 

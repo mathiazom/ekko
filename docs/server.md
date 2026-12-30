@@ -110,8 +110,6 @@ published on a Friday (the regular episodes come out Monday to Wednesday).
 
 ## Backup
 
-The server side is in place; the app's side is the rest of slice 8.
-
 ### The app uploads snapshots; nothing is synced
 The app uploads its listens, positions, lanes and listening sessions as one JSON snapshot when
 they have changed, at most daily. The server stores it in the `snapshots` collection, without

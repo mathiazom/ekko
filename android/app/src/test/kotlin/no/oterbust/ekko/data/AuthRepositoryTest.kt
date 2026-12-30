@@ -1,23 +1,11 @@
 package no.oterbust.ekko.data
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import java.io.File
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import no.oterbust.ekko.data.network.ServerApiFactory
-import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.data.settings.Session
-import no.oterbust.ekko.data.settings.SessionStore
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -33,38 +21,22 @@ class AuthRepositoryTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val server = MockWebServer()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private lateinit var settings: ServerSettings
-    private lateinit var sessions: SessionStore
-    private lateinit var auth: AuthRepository
-    private lateinit var address: String
+    private lateinit var test: TestBackups
+    private val server get() = test.server
+    private val address get() = test.address
+    private val sessions get() = test.sessions
+    private val settings get() = test.settings
+    private val auth get() = test.auth
 
     @Before
     fun setUp() {
-        server.start()
-        address = server.url("/").toString()
-        val dataStore = PreferenceDataStoreFactory.create(scope = scope) {
-            File(folder.root, "settings.preferences_pb")
-        }
-        settings = ServerSettings(dataStore)
-        sessions = SessionStore(dataStore)
-        auth = AuthRepository(ServerApiFactory(OkHttpClient()), sessions, settings)
+        test = TestBackups(folder.root)
     }
 
     @After
-    fun tearDown() {
-        server.close()
-        scope.cancel()
-    }
+    fun tearDown() = test.close()
 
-    private fun answer(code: Int = 200, body: String = "{}") = server.enqueue(
-        MockResponse.Builder()
-            .code(code)
-            .addHeader("Content-Type", "application/json")
-            .body(body)
-            .build()
-    )
+    private fun answer(code: Int = 200, body: String = "{}") = test.answer(code, body)
 
     // PocketBase sends the whole user record along; the app has no use for it.
     private fun answerWithToken(token: String) =
@@ -80,12 +52,13 @@ class AuthRepositoryTest {
     @Test
     fun `signing in stores the token and the address, not the password`() = runBlocking {
         answerWithToken("new-token")
+        test.answerWithSnapshot(null)
 
         assertEquals(SignInResult.SIGNED_IN, signIn())
 
         assertEquals(Session("new-token", address), sessions.session.first())
         assertEquals(address, settings.address.first())
-        val request = server.takeRequest()
+        val request = test.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/api/collections/users/auth-with-password", request.url.encodedPath)
         val sent = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
@@ -144,7 +117,7 @@ class AuthRepositoryTest {
 
         auth.refresh()
 
-        val request = server.takeRequest()
+        val request = test.takeRequest()
         assertEquals("/api/collections/users/auth-refresh", request.url.encodedPath)
         assertEquals("old-token", request.headers["Authorization"]?.removePrefix("Bearer "))
         assertEquals(Session("new-token", address), sessions.session.first())
@@ -200,5 +173,49 @@ class AuthRepositoryTest {
         auth.refresh()
 
         assertEquals(Session("old-token", address), sessions.session.first())
+    }
+
+    @Test
+    fun `signing in to an empty app restores the backup with the new token`() = runBlocking {
+        answerWithToken("new-token")
+        test.answerWithSnapshot(snapshotV1Json())
+
+        assertEquals(SignInResult.SIGNED_IN, signIn())
+
+        assertEquals(2, test.backups.export().listenEvents.size)
+        test.takeRequest()
+        assertEquals("new-token", test.takeRequest().headers["Authorization"])
+    }
+
+    // Signed in but not restored, the app would start over and later back that up.
+    @Test
+    fun `a restore that fails leaves the app signed out`() = runBlocking {
+        answerWithToken("new-token")
+        answer(500)
+
+        assertEquals(SignInResult.UNREACHABLE, signIn())
+
+        assertNull(sessions.session.first())
+    }
+
+    @Test
+    fun `a backup from a newer app leaves it signed out`() = runBlocking {
+        answerWithToken("new-token")
+        test.answerWithSnapshot("""{"formatVersion":2}""")
+
+        assertEquals(SignInResult.NEEDS_UPDATE, signIn())
+
+        assertNull(sessions.session.first())
+    }
+
+    @Test
+    fun `signing in forgets what was uploaded`() = runBlocking {
+        test.store.saveUploadedHash("from the old server")
+        answerWithToken("new-token")
+        test.answerWithSnapshot(null)
+
+        signIn()
+
+        assertNull(test.store.uploadedHash.first())
     }
 }

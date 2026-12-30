@@ -6,6 +6,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,6 +18,7 @@ import mockwebserver3.MockWebServer
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.toEpisode
 import no.oterbust.ekko.data.network.ServerApiFactory
+import no.oterbust.ekko.data.settings.BackupStore
 import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.data.settings.Session
 import no.oterbust.ekko.data.settings.SessionStore
@@ -63,7 +65,25 @@ class EpisodeRepositoryTest {
         }
         settings = ServerSettings(dataStore)
         sessions = SessionStore(dataStore)
-        auth = AuthRepository(ServerApiFactory(OkHttpClient()), sessions, settings)
+        val backupStore = BackupStore(dataStore)
+        val backups = BackupRepository(
+            database,
+            database.listenEventDao(),
+            database.playbackPositionDao(),
+            database.listeningSessionDao(),
+            database.laneDao(),
+            ServerApiFactory(OkHttpClient()),
+            sessions,
+            backupStore,
+            Clock.System
+        )
+        auth = AuthRepository(
+            ServerApiFactory(OkHttpClient()),
+            sessions,
+            settings,
+            backups,
+            backupStore
+        )
         repository = EpisodeRepository(
             database.episodeDao(),
             ServerApiFactory(OkHttpClient()),
