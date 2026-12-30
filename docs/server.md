@@ -117,7 +117,8 @@ looking inside, and keeps the newest 30. An app with no listening data restores 
 part of signing in. The user can add and read snapshots; only the dashboard can change or remove
 them.
 - **Why:** there is one phone, so the server only has to give the data back if that phone is lost
-  or reinstalled.
+  or reinstalled. Restoring during sign-in, not in the background, means an app that is signed in
+  has checked for a backup, so an empty one is never backed up in the real one's place.
 - **Rejected:** record-level sync — an outbox, tombstones, conflict rules and a cursor, all to
   keep a second device up to date that doesn't exist. Android Auto Backup — goes to Google Drive
   on the system's schedule.

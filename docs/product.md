@@ -170,8 +170,8 @@ deleted as they're heard.
 
 ## Backup status
 
-Shown only after backups have failed for an unexpectedly long time (a few days), with how long.
-Explains that nothing is lost.
+Shown only once backups have not succeeded for days, with how long (`BackupRulesTest`). A server
+that is away for a night is normal, and nothing is lost in the meantime.
 
 ## Open questions
 

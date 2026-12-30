@@ -73,7 +73,7 @@ a photo collection.
 The app uploads snapshots of its listening data and restores the newest into an empty install;
 backup-problem hint. See `server.md#backup`.
 - **Developer writes:** access rules and pruning, export and import, the backup worker, the hint
-  rule (tests provided).
+  rule and "back up now" (tests provided).
 - **Learn:** WorkManager; consistent export and import with Room.
 
 ## 9. Episode list and download center

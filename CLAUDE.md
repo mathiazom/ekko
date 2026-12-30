@@ -2,7 +2,7 @@
 
 ekko is a personal, offline-first Android app for relistening to one Norwegian podcast
 that spans two eras (RR and Papaya). A self-hosted PocketBase server serves the episode
-catalog and images and stores sync data. One user. UI in Norwegian. Public repository.
+catalog and images and stores backups. One user. UI in Norwegian. Public repository.
 
 **This is a learning project.** The developer wants to understand every line in the repo,
 learn how libraries are meant to be used, and follow established practice — within limited
@@ -28,7 +28,7 @@ The UI reference is `docs/design/prototype.html`.
 |---|---|---|
 | Structure (layers, modules, interfaces) | Together | Claude proposes a short design note in plan mode; the developer decides. |
 | Library-facing code (Media3, Room, WorkManager, DataStore, HTTP client, PocketBase) | Skeleton | Claude writes wiring; the developer writes the library calls at `TODO(human)`. |
-| Domain rules (lanes, expiry, rewind, download urgency, sync conflicts) | Developer | Claude writes the tests first, from the docs. |
+| Domain rules (lanes, expiry, rewind, download urgency, backup) | Developer | Claude writes the tests first, from the docs. |
 | Compose UI | Claude | Match the prototype. The developer reviews structure only. |
 | Boilerplate (Gradle, DI, manifest, Docker, CI, tooling) | Claude | With a short explanation. |
 
@@ -48,7 +48,7 @@ The UI reference is `docs/design/prototype.html`.
 - Default to official guidance (Android's guide to app architecture; each library's
   documented usage). Reference apps like Now in Android are the yardstick for "normal".
 - This app is not special. Background playback, offline-first data, background work and
-  sync have standard solutions — use them.
+  backup have standard solutions — use them.
 - Deviating from the standard needs a reason recorded in the docs. No reason, no deviation.
 - Library APIs change: check current official docs rather than relying on memory, and use
   current stable versions.
