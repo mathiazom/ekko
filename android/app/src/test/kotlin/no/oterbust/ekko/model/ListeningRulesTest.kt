@@ -17,14 +17,14 @@ class ListeningRulesTest {
     private val hour = 1.hours
 
     @Test
-    fun `a pause under a minute does not rewind`() {
+    fun `a pause under 5 minutes does not rewind`() {
         assertRewind(Duration.ZERO, pausedFor = Duration.ZERO)
-        assertRewind(Duration.ZERO, pausedFor = 59.seconds)
+        assertRewind(Duration.ZERO, pausedFor = 5.minutes - 1.seconds)
     }
 
     @Test
-    fun `a pause from a minute up to an hour rewinds 5 seconds`() {
-        assertRewind(5.seconds, pausedFor = 1.minutes)
+    fun `a pause from 5 minutes up to an hour rewinds 5 seconds`() {
+        assertRewind(5.seconds, pausedFor = 5.minutes)
         assertRewind(5.seconds, pausedFor = 59.minutes)
     }
 
@@ -98,10 +98,8 @@ class ListeningRulesTest {
 
     @Test
     fun `within 5 minutes of a sleep timer the rewind is the usual one`() {
-        val pausedFor = 4.minutes
-
-        assertEquals(5.seconds, rewindFor(pausedFor, stoppedByTimer = 20.minutes))
         assertEquals(Duration.ZERO, rewindFor(30.seconds, stoppedByTimer = 60.minutes))
+        assertEquals(Duration.ZERO, rewindFor(5.minutes - 1.seconds, stoppedByTimer = 20.minutes))
     }
 
     @Test

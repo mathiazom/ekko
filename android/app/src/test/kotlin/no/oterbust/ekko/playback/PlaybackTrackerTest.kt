@@ -444,7 +444,7 @@ class PlaybackTrackerTest {
         resumeWithRewind()
         wait(8.seconds)
         pause()
-        clock.now += 2.minutes
+        clock.now += 10.minutes
 
         play()
         wait(8.seconds)

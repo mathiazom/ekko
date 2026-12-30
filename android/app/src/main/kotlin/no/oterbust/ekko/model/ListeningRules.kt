@@ -16,7 +16,7 @@ val stillAwakeWindow = 5.minutes
  */
 fun rewindFor(pausedFor: Duration, stoppedByTimer: Duration? = null): Duration {
     val regularRewind = when {
-        pausedFor < 1.minutes -> Duration.ZERO
+        pausedFor < 5.minutes -> Duration.ZERO
         pausedFor < 1.hours -> 5.seconds
         pausedFor < 1.days -> 15.seconds
         else -> 30.seconds
