@@ -1,6 +1,8 @@
 package no.oterbust.ekko.data
 
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import no.oterbust.ekko.data.backup.Snapshot
@@ -9,6 +11,7 @@ import no.oterbust.ekko.data.backup.isEmpty
 import no.oterbust.ekko.data.network.ekkoJson
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -128,6 +131,56 @@ class BackupRepositoryTest {
         test.backups.backUp()
 
         assertEquals(0, test.server.requestCount)
+    }
+
+    private suspend fun lastSuccess() = test.store.lastSucceededAt.first()
+
+    @Test
+    fun `a run counts as a success whether or not it had something to send`() = runBlocking {
+        test.signedIn()
+        test.backups.backUp()
+        assertEquals(test.clock.now, lastSuccess())
+
+        test.addListen()
+        test.answer()
+        test.clock.now += 1.days
+        test.backups.backUp()
+        assertEquals(test.clock.now, lastSuccess())
+
+        test.clock.now += 1.days
+        test.backups.backUp()
+        assertEquals(test.clock.now, lastSuccess())
+    }
+
+    @Test
+    fun `a refused upload is not a success`() = runBlocking {
+        test.signedIn()
+        test.addListen()
+        test.answer(500)
+
+        assertThrows(HttpException::class.java) { runBlocking { test.backups.backUp() } }
+
+        assertNull(lastSuccess())
+    }
+
+    @Test
+    fun `a run while signed out is not a success`() = runBlocking {
+        test.addListen()
+
+        test.backups.backUp()
+
+        assertNull(lastSuccess())
+    }
+
+    @Test
+    fun `backups that have not succeeded for days are reported`() = runBlocking {
+        val signedInAt = test.clock.now
+        test.backups.onSignIn()
+        assertNull(test.backups.overdue.first())
+
+        test.clock.now += 4.days
+
+        assertEquals(BackupOverdue(4, signedInAt), test.backups.overdue.first())
     }
 
     @Test

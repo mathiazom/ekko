@@ -81,8 +81,7 @@ class EpisodeRepositoryTest {
             ServerApiFactory(OkHttpClient()),
             sessions,
             settings,
-            backups,
-            backupStore
+            backups
         )
         repository = EpisodeRepository(
             database.episodeDao(),

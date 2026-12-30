@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import no.oterbust.ekko.debug.DebugActions
+import no.oterbust.ekko.ui.main.BackupHint
 import no.oterbust.ekko.ui.main.DownloadWarningButton
 import no.oterbust.ekko.ui.main.MainScreen
 import no.oterbust.ekko.ui.main.MainViewModel
@@ -56,6 +57,15 @@ class MainActivity : ComponentActivity() {
                     onSetUpHistory = seedViewModel::open,
                     onConnect = connectViewModel::open,
                     onRetryLoading = viewModel::retryLoading,
+                    backupHint = {
+                        val overdue by viewModel.backupOverdue.collectAsStateWithLifecycle()
+                        val run by viewModel.backupNow.collectAsStateWithLifecycle()
+                        BackupHint(
+                            overdue = overdue,
+                            run = run,
+                            onBackUpNow = viewModel::retryBackup
+                        )
+                    },
                     downloadWarning = {
                         val warning by viewModel.downloadWarning.collectAsStateWithLifecycle()
                         DownloadWarningButton(

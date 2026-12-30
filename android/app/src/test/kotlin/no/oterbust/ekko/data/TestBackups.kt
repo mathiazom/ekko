@@ -64,7 +64,7 @@ class TestBackups(directory: File) {
         store,
         clock
     )
-    val auth = AuthRepository(apiFactory, sessions, settings, backups, store)
+    val auth = AuthRepository(apiFactory, sessions, settings, backups)
 
     suspend fun signedIn() {
         settings.setAddress(address)

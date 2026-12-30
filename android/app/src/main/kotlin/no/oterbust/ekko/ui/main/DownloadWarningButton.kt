@@ -22,10 +22,10 @@ import no.oterbust.ekko.R
 import no.oterbust.ekko.model.DownloadWarning
 import no.oterbust.ekko.model.fewLeftLimit
 
-private data class WarningColors(val content: Color, val container: Color)
+internal data class WarningColors(val content: Color, val container: Color)
 
 // From the prototype; the theme doesn't have them yet (slice 11).
-private val amberColors = WarningColors(Color(0xFFE8B062), Color(0xFF3B2E1F))
+internal val amberColors = WarningColors(Color(0xFFE8B062), Color(0xFF3B2E1F))
 private val redColors = WarningColors(Color(0xFFE07A5F), Color(0xFF3E2620))
 
 /** Nothing while downloads are fine; else an icon that opens what can be done. */

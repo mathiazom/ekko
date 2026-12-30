@@ -2,6 +2,7 @@ package no.oterbust.ekko.ui.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -21,7 +22,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import no.oterbust.ekko.backup.BackupNowState
+import no.oterbust.ekko.backup.backUpNow
+import no.oterbust.ekko.backup.backUpNowState
 import no.oterbust.ekko.data.AuthRepository
+import no.oterbust.ekko.data.BackupOverdue
+import no.oterbust.ekko.data.BackupRepository
 import no.oterbust.ekko.data.EpisodeRepository
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
@@ -68,6 +74,8 @@ class MainViewModel @Inject constructor(
     private val sleepTimer: SleepTimer,
     private val sleepSettings: SleepSettings,
     private val downloads: DownloadRepository,
+    backups: BackupRepository,
+    private val workManager: WorkManager,
     private val clock: Clock,
     rewindNotice: RewindNotice
 ) : ViewModel() {
@@ -117,6 +125,18 @@ class MainViewModel @Inject constructor(
         null
     )
 
+    val backupOverdue: StateFlow<BackupOverdue?> = backups.overdue.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
+        null
+    )
+
+    val backupNow: StateFlow<BackupNowState> = backUpNowState(workManager).stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
+        BackupNowState.IDLE
+    )
+
     val rewind: StateFlow<Rewind?> = rewindNotice.rewind
 
     init {
@@ -137,6 +157,8 @@ class MainViewModel @Inject constructor(
     fun retryDownloads() {
         viewModelScope.launch { downloads.retryFailed() }
     }
+
+    fun retryBackup() = backUpNow(workManager)
 
     fun switchLane(lane: Lane) {
         viewModelScope.launch { lanes.switchTo(lane) }

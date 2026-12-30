@@ -56,6 +56,7 @@ fun MainScreen(
     onSetUpHistory: () -> Unit,
     onConnect: () -> Unit,
     onRetryLoading: () -> Unit,
+    backupHint: @Composable () -> Unit = {},
     downloadWarning: @Composable () -> Unit = {},
     debugActions: @Composable () -> Unit = {}
 ) {
@@ -94,12 +95,15 @@ fun MainScreen(
             )
             debugActions()
         }
-        // Over the column, so that nothing moves when a warning appears.
+        // Over the column, so that nothing moves when a hint appears.
         Box(
             contentAlignment = Alignment.TopEnd,
             modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)
         ) {
-            downloadWarning()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                backupHint()
+                downloadWarning()
+            }
         }
     }
 }

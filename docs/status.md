@@ -3,8 +3,8 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** 8 (backup). Server and app are done and restore works on the emulator, not yet
-  tried on the phone; then the hint. Slice 7 is deployed.
+- **Current slice:** 8 (backup). Server, app and hint are done and tried on the emulator, not yet on
+  the phone (deploy the server first). Next: `/slice-end`. Slice 7 is deployed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go

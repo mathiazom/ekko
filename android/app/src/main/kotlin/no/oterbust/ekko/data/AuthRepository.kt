@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import no.oterbust.ekko.data.network.ServerApiFactory
 import no.oterbust.ekko.data.network.SignInBody
-import no.oterbust.ekko.data.settings.BackupStore
 import no.oterbust.ekko.data.settings.ServerSettings
 import no.oterbust.ekko.data.settings.Session
 import no.oterbust.ekko.data.settings.SessionStore
@@ -35,8 +34,7 @@ class AuthRepository @Inject constructor(
     private val apiFactory: ServerApiFactory,
     private val sessions: SessionStore,
     private val settings: ServerSettings,
-    private val backups: BackupRepository,
-    private val backupStore: BackupStore
+    private val backups: BackupRepository
 ) {
     /** Whether there is a login for the server address in use. */
     val signedIn: Flow<Boolean> =
@@ -52,8 +50,7 @@ class AuthRepository @Inject constructor(
         if (backups.restore(apiFactory.backup(address, token)) == RestoreResult.NEWER_FORMAT) {
             return SignInResult.NEEDS_UPDATE
         }
-        // This may be another server, or a rebuilt one, without the data that was uploaded before.
-        backupStore.forgetUploadedHash()
+        backups.onSignIn()
         sessions.save(Session(token, address))
         settings.setAddress(address)
         SignInResult.SIGNED_IN

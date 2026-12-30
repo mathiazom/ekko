@@ -21,6 +21,16 @@
     <string name="connect_rejected">Feil brukernavn eller passord</string>
     <string name="connect_unreachable">Får ikke kontakt med serveren. Sjekk adressen.</string>
     <string name="connect_needs_update">Sikkerhetskopien krever en nyere app. Oppdater og prøv igjen.</string>
+    <string name="backup_overdue_title">Ikke sikkerhetskopiert</string>
+    <plurals name="backup_overdue_days">
+        <item quantity="one">%d dag</item>
+        <item quantity="other">%d dager</item>
+    </plurals>
+    <string name="backup_overdue_since">Det har ikke lyktes siden %s.</string>
+    <string name="backup_overdue_note">Avspillingen virker som vanlig. Fremdriften og hvor mange ganger du har hørt episodene lagres på telefonen, og kopieres til serveren når den svarer igjen.</string>
+    <string name="backup_now">Prøv nå</string>
+    <string name="backup_running">Kopierer …</string>
+    <string name="backup_waiting">Venter på nettverk eller et nytt forsøk.</string>
     <string name="main_episode_meta">#%1$d · %2$s</string>
     <string name="main_history_none">Ikke hørt før</string>
     <string name="main_history">Hørt %1$d× · sist i %2$s</string>
