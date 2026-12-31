@@ -46,17 +46,6 @@ Kronologisk marker, Uhørt, Avstikker with weighting and cooldown; lane control 
 - **Developer writes:** timer logic and its interaction with the player.
 - **Learn:** where a timer must live to survive the UI going away.
 
-## Marker stand-in and MVP release
-
-Comes between slices 5 and 6. Makes a release build usable with real history, before the
-first-launch flow (slice 10) exists: while Kronologisk is active, long-pressing its icon and name
-opens a temporary dialog that sets the marker and seeds the history.
-
-**Release**
-1. Redeploy the server and tag a new app version together.
-2. On the phone: the catalog loads, seed, check the marker, the unheard count and a detour.
-3. Use it for a while before choosing between downloads and the episode list.
-
 ## 6. Downloads
 Ready-per-lane, wifi-only, urgency rules, with Media3's download support. In two rounds: first
 downloads that play offline, then the warnings and the mobile-data override.
@@ -81,8 +70,10 @@ backup-problem hint. See `server.md#backup`.
 - Extra episodes for trips (+5/+10/+20), which live in the download center.
 
 ## 10. First launch
-Pairing flow, seeding history, choosing the marker's start. Replaces the temporary dialog
-(`ui/setup/`) and keeps its rule.
+Sign in, then choose where the marker starts and where the unheard begins.
+- **Developer writes:** the step and date rules (tests provided), the step's state flow, saved
+  state.
+- **Learn:** state deciding what is shown; combining flows; `SavedStateHandle`.
 
 ## 11. Match the prototype
 The UI so far is stock Material. Theme (warm dark, green accent), main screen layout, artwork,

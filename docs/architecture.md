@@ -39,8 +39,7 @@ sees the original feeds. See `server.md#episode-catalog`.
 ### The server address is entered in the app
 The address is stored in DataStore, never compiled in. Debug builds take a development
 default from the uncommitted `local.properties` (`ekko.serverAddress`); release builds start
-with none. It is asked for, with the login, in a dialog that shows while signed out; the
-first-launch flow (slice 10) will replace it. The login token is kept in the same DataStore,
+with none. It is asked for together with the login. The login token is kept in the same DataStore,
 unencrypted: app-private storage is enough for it.
 - **Why:** the repo and its releases are public, and an address in the APK can be read by
   anyone who downloads it.
@@ -50,6 +49,13 @@ unencrypted: app-private storage is enough for it.
   from the reverse proxy. Release builds refuse plain HTTP; debug builds allow it only to the
   emulator's host (`10.0.2.2`) and `localhost` (with `adb reverse`).
 - **Revisit if:** typing an address on first launch is too much friction.
+
+### First launch is derived from stored state
+Signed in and a stored chronological lane decide between sign-in, history and the app
+(`SetupRules`). With a lane stored the app opens also when signed out, and only offers to sign in.
+- **Why:** a restored backup brings the lane with it and so skips the history step, and what is on
+  the phone plays without the server.
+- **Rejected:** a "setup done" flag — a second truth to keep in step with the data.
 
 ## Images come from the server
 The photo catalog is served by the server and cached long on the device.

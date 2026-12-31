@@ -125,6 +125,15 @@ them.
 - **Assumes:** one phone writes.
 - **Revisit if:** a second device is wanted.
 
+### Fixing a wrong marker
+The app asks for the marker only at first launch, so it is changed through a backup:
+
+1. Clear the app's data on the phone. Anything not yet backed up is lost, as are the downloads.
+2. In the dashboard, edit the newest record in `snapshots`: in `data`, remove the entry in `lanes`
+   whose `lane` is `CHRONOLOGICAL`.
+3. Sign in on the phone. The rest is restored, and the history step shows. Its dates replace the
+   seeded history; listens ekko recorded itself are kept.
+
 ### No scheduled server backups
 The phone's data and the server's snapshots are the two copies.
 - **Why:** they are on separate machines, and everything else on the server can be recreated.

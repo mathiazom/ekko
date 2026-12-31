@@ -37,9 +37,15 @@ Total listening time is derived from the sessions. No statistics screen yet.
 ### Seeded history
 Every episode numbered below the first unheard one starts at 1 listen with no date, the rest
 at 0.
-- **Why:** enough for the lanes to work, from a single number. They care whether and when an
+- **Why:** enough for the lanes to work, from a single point in the show. They care whether and when an
   episode was heard, not how often. No date, because nobody knows it.
 - **Rejected:** a count per era — puts one person's habits in the code.
+
+### First launch asks for two dates
+Where Kronologisk starts, and from when nothing has been heard. Each stands for the first episode
+aired on or after it. It is asked once; there is no way to redo it in the app
+(`server.md#fixing-a-wrong-marker`).
+- **Why:** a date is easier to remember than an episode number.
 
 ### Positions expire after two weeks
 Each episode keeps its position, except positions older than two weeks are dropped. The
@@ -182,7 +188,6 @@ that is away for a night is normal, and nothing is lost in the meantime.
 
 ## Open questions
 
-- First launch: pairing, importing/seeding history, choosing where the marker starts.
 - Playback speed: not in v1 unless missed.
 - Which settings are user-visible (cooldown, episodes ready per lane, wifi-only, storage limit).
 - Different artwork per era.
