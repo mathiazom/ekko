@@ -1,8 +1,11 @@
 package no.oterbust.ekko.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -46,6 +49,11 @@ fun EkkoNavigation(mainViewModel: MainViewModel) {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
+        // Shows through where the back gesture has faded both screens out.
+        modifier = Modifier.background(MaterialTheme.colorScheme.background),
+        transitionSpec = { forwardTransition },
+        popTransitionSpec = { backTransition },
+        predictivePopTransitionSpec = { predictiveBackTransition },
         // The second one gives each screen ViewModels that are cleared when it is popped.
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),

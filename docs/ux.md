@@ -18,6 +18,15 @@ The artwork takes the leftover height; the date shrinks to fit one line.
 ## The playback panel has the page's background
 - **Why:** a separate surface with a top border read as a bottom sheet hiding more below.
 
+## Screen transitions follow Google, not the prototype
+Forward and back use Material 3's horizontal shared axis. The back gesture previews the same
+slide in reverse, with the fade through from Android's predictive back design guidance.
+- **Why:** the platform's standard motion, and a screen should leave the way it came.
+- **Rejected:** the guidance's shrinking preview — unrelated to how the screen arrived;
+  Navigation 3 1.2.2's defaults — a slow crossfade and a much deeper shrink; the prototype's
+  full-width slide.
+- **Revisit if:** a stable Navigation 3 ships defaults that match; then drop ours.
+
 ## "Les mer" sits under the description
 - **Rejected:** inline after the truncated text — felt off.
 - Closing must be obvious: ✕ in the compact header, thumbnail tap, "Vis mindre" and the back
