@@ -115,6 +115,11 @@ downloaded is read from Media3's own index and not copied into Room.
 - **Rejected:** WorkManager with our own downloader — all of that by hand. A user-initiated
   data transfer job — only escapes a 6-hour limit we don't reach.
 
+### Extras are stored in Room as requests
+A table holds which episodes were asked for and when, not whether they are downloaded. It is not
+part of the backup.
+- **Why:** Media3's index stays the one record of downloads, and downloads belong to this phone.
+
 ### The episode ID is the cache key
 The download and the `MediaItem` both use it.
 - **Why:** the default key is the address, and Papaya's carries a token that may change.

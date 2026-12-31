@@ -5,12 +5,18 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
@@ -28,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class DownloadRepositoryTest {
     private val clock = TestClock(Instant.parse("2026-12-24T12:00:00Z"))
@@ -49,6 +56,7 @@ class DownloadRepositoryTest {
             database.laneDao(),
             database.episodeDao(),
             database.listenEventDao(),
+            database.extraDownloadDao(),
             clock,
             Random(1)
         )
@@ -101,7 +109,7 @@ class DownloadRepositoryTest {
         val warnings = Channel<DownloadWarning?>(Channel.UNLIMITED)
         val collecting = launch { repository.warning.collect { warnings.send(it) } }
 
-        withTimeout(5_000) {
+        withTimeout(5_000.milliseconds) {
             // Exactly two hours ready.
             assertNull(warnings.receive())
 
@@ -131,5 +139,33 @@ class DownloadRepositoryTest {
         repository.downloadOverMobileData()
 
         assertTrue(downloads.isMobileDataAllowed)
+    }
+
+    @Test
+    fun `progress is read again every second, and only changes are passed on`() = runTest {
+        val seen = mutableListOf<Map<String, Float>>()
+        downloads.currentProgress = mapOf("rr:e1" to 10f)
+        backgroundScope.launch { repository.progress.collect { seen += it } }
+        runCurrent()
+
+        advanceTimeBy(3.seconds)
+        downloads.currentProgress = mapOf("rr:e1" to 20f)
+        advanceTimeBy(1.seconds)
+        runCurrent()
+
+        assertEquals(listOf(mapOf("rr:e1" to 10f), mapOf("rr:e1" to 20f)), seen)
+    }
+
+    @Test
+    fun `progress is not read while nobody collects it`() = runTest {
+        val collecting = launch { repository.progress.collect {} }
+        advanceTimeBy(2.seconds)
+        collecting.cancel()
+        val readsWhenCanceled = downloads.progressReads
+
+        advanceTimeBy(5.seconds)
+
+        assertTrue(readsWhenCanceled > 1)
+        assertEquals(readsWhenCanceled, downloads.progressReads)
     }
 }

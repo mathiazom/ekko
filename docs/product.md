@@ -160,8 +160,10 @@ Switching away from Avstikker removes its downloads.
 A newly rolled detour therefore needs network until it has downloaded.
 
 ### Extra episodes for trips
-The download center adds +5/+10/+20 from the **current lane** (tentative). Extras are
-deleted as they're heard.
+The download center adds +5/+10/+20 from the **current lane** (tentative). An extra is kept until
+it has been heard since it was asked for, or until the extras are removed, also after a switch of
+lane. The rules are in `DownloadRulesTest`.
+- **Why:** they were asked for. "Heard since" because a detour's episodes are all heard already.
 
 ### When downloads need attention
 - Waiting for wifi with enough ahead: no hint on the main screen.

@@ -52,6 +52,7 @@ class LaneRepositoryTest {
                 database.laneDao(),
                 database.episodeDao(),
                 database.listenEventDao(),
+                database.extraDownloadDao(),
                 clock,
                 Random(1)
             )
@@ -607,5 +608,91 @@ class LaneRepositoryTest {
             mapOf("rr:e1" to Lane.CHRONOLOGICAL, "rr:e3" to Lane.UNHEARD),
             repository.laneMarks.first()
         )
+    }
+
+    // --- Extras ---
+
+    private fun episodeIds(vararg numbers: Int) = numbers.map { "rr:e$it" }
+
+    private suspend fun addExtras(count: Int) {
+        clock.now += 1.seconds
+        repository.addExtras(count)
+    }
+
+    @Test
+    fun `extras are wanted after what the lanes keep, and asking again adds more`() = runBlocking {
+        store(*(1..12).toList().toIntArray())
+        heard(*(1..12).toList().toIntArray())
+
+        addExtras(2)
+        addExtras(2)
+
+        assertEquals(episodeIds(1, 2, 3, 4, 5, 6, 7, 8), wantedIds())
+    }
+
+    @Test
+    fun `an extra heard since is no longer wanted`() = runBlocking {
+        store(1, 2, 3, 4, 5, 6)
+        heard(1, 2, 3, 4, 5, 6)
+        addExtras(2)
+
+        clock.now += 1.seconds
+        heard(5, daysAgo = 0)
+
+        assertEquals(episodeIds(1, 2, 3, 4, 6), wantedIds())
+    }
+
+    @Test
+    fun `extras stay when the lane is switched`() = runBlocking {
+        store(*(1..9).toList().toIntArray())
+        heard(*(1..9).toList().toIntArray())
+        switchTo(Lane.DETOUR)
+        switchTo(Lane.CHRONOLOGICAL)
+        addExtras(2)
+
+        switchTo(Lane.DETOUR)
+
+        assertTrue(wantedIds().containsAll(episodeIds(5, 6)))
+    }
+
+    @Test
+    fun `removing the extras leaves what the lanes keep`() = runBlocking {
+        store(1, 2, 3, 4, 5, 6)
+        heard(1, 2, 3, 4, 5, 6)
+        addExtras(2)
+
+        repository.removeExtras()
+
+        assertEquals(episodeIds(1, 2, 3, 4), wantedIds())
+    }
+
+    @Test
+    fun `the download groups show each episode once, the extras by themselves`() = runBlocking {
+        store(*(1..8).toList().toIntArray())
+        heard(1, 2)
+        addExtras(2)
+
+        val groups = repository.downloadGroups.first()
+
+        assertEquals(
+            mapOf(
+                Lane.CHRONOLOGICAL to episodeIds(1, 2, 3, 4),
+                Lane.UNHEARD to episodeIds(5, 6)
+            ),
+            groups.lanes.mapValues { (_, episodes) -> episodes.map { it.id } }
+        )
+        assertEquals(episodeIds(7, 8), groups.extras.map { it.id })
+        assertEquals(2, groups.extraCount)
+    }
+
+    @Test
+    fun `there are no more extras to add once everything ahead is wanted`() = runBlocking {
+        store(1, 2, 3, 4, 5, 6)
+        heard(1, 2, 3, 4, 5, 6)
+        assertTrue(repository.downloadGroups.first().canAddExtras)
+
+        addExtras(5)
+
+        assertFalse(repository.downloadGroups.first().canAddExtras)
     }
 }

@@ -124,3 +124,119 @@ class DownloadRulesTest {
         assertEquals(emptyList<String>(), wanted(Lane.CHRONOLOGICAL, timeline = emptyList()))
     }
 }
+
+class ExtraDownloadRulesTest {
+    private fun extra(number: Int, daysAgo: Int = 0) = ExtraDownload("e$number", now - daysAgo.days)
+
+    private fun next(
+        count: Int,
+        activeLane: Lane,
+        vararg states: LaneState,
+        alreadyWanted: List<String> = emptyList(),
+        timeline: List<TimelineEntry> = episodes
+    ) = nextExtras(
+        count,
+        activeLane,
+        states.associateBy { it.lane },
+        timeline,
+        alreadyWanted.toSet(),
+        now
+    )
+
+    @Test
+    fun `extras are kept in playing order until heard`() {
+        val extras = listOf(extra(14), extra(12))
+
+        assertEquals(ids(12, 14), unheardExtras(extras, episodes))
+    }
+
+    @Test
+    fun `an extra heard before it was asked for is kept`() {
+        // Heard 400 days ago, asked for now.
+        assertEquals(ids(3), unheardExtras(listOf(extra(3)), episodes))
+    }
+
+    @Test
+    fun `an extra heard since it was asked for is done with`() {
+        val timeline = listOf(TimelineEntry("e1", 1, 2, now - 1.days))
+
+        assertEquals(emptyList<String>(), unheardExtras(listOf(extra(1, daysAgo = 2)), timeline))
+    }
+
+    @Test
+    fun `an extra that has left the timeline is not kept`() {
+        assertEquals(emptyList<String>(), unheardExtras(listOf(extra(99)), episodes))
+    }
+
+    @Test
+    fun `extras are the next episodes of the active lane that are not wanted yet`() {
+        val marker = on(Lane.CHRONOLOGICAL, 2)
+
+        assertEquals(
+            ids(6, 7, 9),
+            next(3, Lane.CHRONOLOGICAL, marker, alreadyWanted = ids(2, 3, 4, 5, 8))
+        )
+    }
+
+    @Test
+    fun `a lane that runs out gives the extras there are`() {
+        val marker = on(Lane.CHRONOLOGICAL, 18)
+
+        assertEquals(ids(19, 20), next(10, Lane.CHRONOLOGICAL, marker, alreadyWanted = ids(18)))
+    }
+
+    @Test
+    fun `extras in the unheard lane are unheard`() {
+        val timeline = episodes.map {
+            if (it.id == "e13") it.copy(listenCount = 1) else it
+        }
+
+        assertEquals(
+            ids(12, 14, 15),
+            next(
+                3,
+                Lane.UNHEARD,
+                on(Lane.UNHEARD, 11),
+                alreadyWanted = ids(11),
+                timeline = timeline
+            )
+        )
+    }
+
+    @Test
+    fun `extras in a detour skip the recently heard, then follow the marker`() {
+        val timeline = episodes.map {
+            if (it.id == "e9") it.copy(lastHeardAt = now - 1.days) else it
+        }.take(10)
+        val states = arrayOf(on(Lane.CHRONOLOGICAL, 2), on(Lane.DETOUR, 7))
+
+        assertEquals(
+            ids(8, 10, 2, 3),
+            next(4, Lane.DETOUR, *states, alreadyWanted = ids(7), timeline = timeline)
+        )
+    }
+
+    @Test
+    fun `an episode the walk comes to twice counts once`() {
+        // From 9 the detour plays 10, and then the marker on 8 leads over 9 and 10 again.
+        val states = arrayOf(on(Lane.CHRONOLOGICAL, 8), on(Lane.DETOUR, 9))
+
+        assertEquals(
+            ids(10, 8, 11),
+            next(3, Lane.DETOUR, *states, alreadyWanted = ids(9), timeline = episodes.take(11))
+        )
+    }
+
+    @Test
+    fun `the extras are downloaded after what the lanes want`() {
+        val wanted = wantedDownloads(
+            Lane.CHRONOLOGICAL,
+            emptyMap(),
+            episodes,
+            now,
+            extraIds = ids(2, 7)
+        )
+
+        assertEquals(ids(1, 2, 3, 4, 11, 12, 13, 14, 7), wanted)
+    }
+}

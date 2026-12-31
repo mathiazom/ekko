@@ -3,6 +3,7 @@ package no.oterbust.ekko.download
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
@@ -64,7 +65,13 @@ class Media3Downloads @Inject constructor(
                 while (cursor.moveToNext()) {
                     val download = cursor.download
                     if (download.state == Download.STATE_REMOVING) continue
-                    add(StoredDownload(download.request.id, statusOf(download)))
+                    add(
+                        StoredDownload(
+                            download.request.id,
+                            statusOf(download),
+                            download.bytesDownloaded
+                        )
+                    )
                 }
             }
         }
@@ -75,6 +82,13 @@ class Media3Downloads @Inject constructor(
         Download.STATE_FAILED -> DownloadStatus.FAILED
         else -> DownloadStatus.PENDING
     }
+
+    override fun progress(): Map<String, Float> =
+        downloadManager.currentDownloads.associate { it.request.id to percentOf(it) }
+
+    // There is no percentage until the server has told the size.
+    private fun percentOf(download: Download): Float =
+        download.percentDownloaded.takeUnless { it == C.PERCENTAGE_UNSET.toFloat() } ?: 0f
 
     override fun add(episode: Episode) {
         val request = DownloadRequest.Builder(episode.id, episode.audioUrl.toUri())

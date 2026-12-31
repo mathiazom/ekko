@@ -107,4 +107,14 @@ class MigrationTest {
         migrated.prepare("SELECT COUNT(*) FROM LaneEntity").use { assertTrue(it.step()) }
         migrated.close()
     }
+
+    @Test
+    fun `migrating from 5 to 6 adds the extra downloads`() = runBlocking {
+        helper.createDatabase(5).close()
+
+        val migrated = helper.runMigrationsAndValidate(6)
+
+        migrated.prepare("SELECT COUNT(*) FROM ExtraDownloadEntity").use { assertTrue(it.step()) }
+        migrated.close()
+    }
 }

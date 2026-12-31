@@ -11,6 +11,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import no.oterbust.ekko.ui.downloads.DownloadsScreen
+import no.oterbust.ekko.ui.downloads.DownloadsViewModel
 import no.oterbust.ekko.ui.episodes.EpisodeListScreen
 import no.oterbust.ekko.ui.episodes.EpisodeListViewModel
 import no.oterbust.ekko.ui.main.MainRoute
@@ -23,6 +25,9 @@ private data object MainKey : NavKey
 @Serializable
 private data object EpisodeListKey : NavKey
 
+@Serializable
+private data object DownloadsKey : NavKey
+
 /** The screens and the back stack between them. */
 @Composable
 fun EkkoNavigation(
@@ -31,6 +36,11 @@ fun EkkoNavigation(
     onConnect: () -> Unit
 ) {
     val backStack = rememberNavBackStack(MainKey)
+
+    // Not twice, if tapped again while the screen slides in.
+    fun open(key: NavKey) {
+        if (key !in backStack) backStack.add(key)
+    }
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -45,10 +55,8 @@ fun EkkoNavigation(
                     viewModel = mainViewModel,
                     onSetUpHistory = onSetUpHistory,
                     onConnect = onConnect,
-                    // Not twice, if tapped again while the screen slides in.
-                    onOpenList = {
-                        if (EpisodeListKey !in backStack) backStack.add(EpisodeListKey)
-                    }
+                    onOpenList = { open(EpisodeListKey) },
+                    onOpenDownloads = { open(DownloadsKey) }
                 )
             }
             entry<EpisodeListKey> {
@@ -57,12 +65,25 @@ fun EkkoNavigation(
                 EpisodeListScreen(
                     state = state,
                     onBack = { backStack.remove(EpisodeListKey) },
+                    onOpenDownloads = { open(DownloadsKey) },
                     onPlay = { episodeId ->
                         // False for a second tap while the list is on its way out.
                         if (backStack.remove(EpisodeListKey)) {
                             mainViewModel.playFromList(episodeId)
                         }
                     }
+                )
+            }
+            entry<DownloadsKey> {
+                val viewModel: DownloadsViewModel = hiltViewModel()
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                DownloadsScreen(
+                    state = state,
+                    onBack = { backStack.remove(DownloadsKey) },
+                    onAddExtras = viewModel::addExtras,
+                    onRemoveExtras = viewModel::removeExtras,
+                    onDownloadOverMobileData = viewModel::downloadOverMobileData,
+                    onRetry = viewModel::retryFailed
                 )
             }
         }

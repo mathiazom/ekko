@@ -4,12 +4,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import no.oterbust.ekko.data.LaneRepository
@@ -19,10 +21,10 @@ import no.oterbust.ekko.model.DownloadWarning
 import no.oterbust.ekko.model.EpisodeLength
 import no.oterbust.ekko.model.downloadWarning
 
-private data class DownloadsSnapshot(
-    val statuses: Map<String, DownloadStatus>,
-    val waitingForWifi: Boolean
-)
+/** Every download there is, and whether the waiting ones wait for wifi. */
+data class DownloadsSnapshot(val stored: List<StoredDownload>, val waitingForWifi: Boolean) {
+    val statuses: Map<String, DownloadStatus> = stored.associate { it.episodeId to it.status }
+}
 
 /** The downloads as the screen needs them: whether to warn, and what can be done about it. */
 @Singleton
@@ -31,12 +33,20 @@ class DownloadRepository @Inject constructor(
     private val listening: ListeningRepository,
     private val downloads: Downloads
 ) {
-    private val snapshot: Flow<DownloadsSnapshot> = downloads.changes.conflate().map {
+    val snapshot: Flow<DownloadsSnapshot> = downloads.changes.conflate().map {
         DownloadsSnapshot(
-            statuses = downloads.stored().associate { it.episodeId to it.status },
+            stored = downloads.stored(),
             waitingForWifi = downloads.isWaitingForWifi
         )
     }
+
+    /** How far the downloads under way have got, in percent. */
+    val progress: Flow<Map<String, Float>> = flow {
+        while (true) {
+            emit(downloads.progress())
+            delay(1.seconds)
+        }
+    }.distinctUntilChanged()
 
     /** The episodes that can be played without network. */
     val downloadedIds: Flow<Set<String>> = snapshot

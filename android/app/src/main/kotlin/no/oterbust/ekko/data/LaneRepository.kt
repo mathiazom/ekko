@@ -11,14 +11,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeDao
+import no.oterbust.ekko.data.db.ExtraDownloadDao
+import no.oterbust.ekko.data.db.ExtraDownloadEntity
 import no.oterbust.ekko.data.db.LaneDao
 import no.oterbust.ekko.data.db.LaneEntity
 import no.oterbust.ekko.data.db.ListenEventDao
 import no.oterbust.ekko.data.db.ListenEventEntity
 import no.oterbust.ekko.data.db.active
 import no.oterbust.ekko.data.db.toEpisode
+import no.oterbust.ekko.data.db.toExtraDownload
 import no.oterbust.ekko.data.db.toState
 import no.oterbust.ekko.data.db.toStates
+import no.oterbust.ekko.model.DownloadGroups
 import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.LaneQueue
@@ -28,9 +32,11 @@ import no.oterbust.ekko.model.currentIn
 import no.oterbust.ekko.model.isDetourCandidate
 import no.oterbust.ekko.model.laneEpisodes
 import no.oterbust.ekko.model.laneToSwitchTo
+import no.oterbust.ekko.model.nextExtras
 import no.oterbust.ekko.model.pickDetourStart
 import no.oterbust.ekko.model.seededListens
 import no.oterbust.ekko.model.startOf
+import no.oterbust.ekko.model.unheardExtras
 import no.oterbust.ekko.model.unheardResume
 import no.oterbust.ekko.model.upcoming
 import no.oterbust.ekko.model.wantedDownloads
@@ -48,6 +54,7 @@ class LaneRepository @Inject constructor(
     private val lanes: LaneDao,
     private val episodes: EpisodeDao,
     private val listenEvents: ListenEventDao,
+    private val extraDownloads: ExtraDownloadDao,
     private val clock: Clock,
     private val random: Random
 ) {
@@ -59,10 +66,22 @@ class LaneRepository @Inject constructor(
 
     /** The episodes to have downloaded, in the order to fetch them (model/DownloadRules.kt). */
     val wantedEpisodes: Flow<List<Episode>> =
-        combine(episodes.observeTimeline(), lanes.observeAll()) { timeline, laneEntities ->
-            val activeLane = laneEntities.activeLane()
-            wantedDownloads(activeLane, laneEntities.toStates(), timeline, clock.now())
-                .mapNotNull { episode(it) }
+        combine(
+            episodes.observeTimeline(),
+            lanes.observeAll(),
+            extraDownloads.observeAll()
+        ) { timeline, laneEntities, extraEntities ->
+            wantedIds(timeline, laneEntities, extraEntities).mapNotNull { episode(it) }
+        }.distinctUntilChanged()
+
+    /** What is downloaded and why, for the download center. */
+    val downloadGroups: Flow<DownloadGroups> =
+        combine(
+            episodes.observeTimeline(),
+            lanes.observeAll(),
+            extraDownloads.observeAll()
+        ) { timeline, laneEntities, extraEntities ->
+            downloadGroups(timeline, laneEntities, extraEntities)
         }.distinctUntilChanged()
 
     /** What the active lane keeps downloaded, the current episode first. */
@@ -221,6 +240,71 @@ class LaneRepository @Inject constructor(
                 activatedAt = now,
                 updatedAt = now
             )
+        )
+    }
+
+    /** Asks for the next [count] episodes of the active lane to be downloaded as well. */
+    suspend fun addExtras(count: Int) {
+        database.withWriteTransaction {
+            val now = clock.now()
+            val timeline = episodes.timeline()
+            val laneEntities = lanes.all()
+            val addedIds = nextExtras(
+                count,
+                laneEntities.activeLane(),
+                laneEntities.toStates(),
+                timeline,
+                alreadyWanted = wantedIds(timeline, laneEntities, extraDownloads.all()).toSet(),
+                now
+            )
+            extraDownloads.addAll(addedIds.map { ExtraDownloadEntity(it, now) })
+        }
+    }
+
+    suspend fun removeExtras() = extraDownloads.deleteAll()
+
+    private fun wantedIds(
+        timeline: List<TimelineEntry>,
+        laneEntities: List<LaneEntity>,
+        extraEntities: List<ExtraDownloadEntity>
+    ): List<String> = wantedDownloads(
+        laneEntities.activeLane(),
+        laneEntities.toStates(),
+        timeline,
+        clock.now(),
+        unheardExtras(extraEntities.map { it.toExtraDownload() }, timeline)
+    )
+
+    private suspend fun downloadGroups(
+        timeline: List<TimelineEntry>,
+        laneEntities: List<LaneEntity>,
+        extraEntities: List<ExtraDownloadEntity>
+    ): DownloadGroups {
+        val activeLane = laneEntities.activeLane()
+        val laneStates = laneEntities.toStates()
+        val extraIds = unheardExtras(extraEntities.map { it.toExtraDownload() }, timeline)
+        // An episode is shown once: in the first lane that keeps it, the active one first.
+        val shownIds = mutableSetOf<String>()
+        val laneGroups = Lane.entries
+            .filter { it != Lane.DETOUR || activeLane == Lane.DETOUR }
+            .sortedByDescending { it == activeLane }
+            .associateWith { lane ->
+                laneEpisodes(lane, activeLane, laneStates, timeline, clock.now())
+                    .filter { shownIds.add(it) }
+                    .mapNotNull { episode(it) }
+            }
+        return DownloadGroups(
+            lanes = laneGroups,
+            extras = extraIds.filter { it !in shownIds }.mapNotNull { episode(it) },
+            extraCount = extraIds.size,
+            canAddExtras = nextExtras(
+                count = 1,
+                activeLane,
+                laneStates,
+                timeline,
+                alreadyWanted = wantedIds(timeline, laneEntities, extraEntities).toSet(),
+                clock.now()
+            ).isNotEmpty()
         )
     }
 

@@ -11,6 +11,8 @@ class FakeDownloads : Downloads {
     val added = mutableListOf<String>()
     val removed = mutableListOf<String>()
     var isMobileDataAllowed = false
+    var currentProgress = emptyMap<String, Float>()
+    var progressReads = 0
     override var isWaitingForWifi = false
 
     private val changeCount = MutableStateFlow(0)
@@ -22,6 +24,11 @@ class FakeDownloads : Downloads {
     }
 
     override suspend fun stored() = stored.map { (id, status) -> StoredDownload(id, status) }
+
+    override fun progress(): Map<String, Float> {
+        progressReads++
+        return currentProgress
+    }
 
     override fun add(episode: Episode) {
         added += episode.id

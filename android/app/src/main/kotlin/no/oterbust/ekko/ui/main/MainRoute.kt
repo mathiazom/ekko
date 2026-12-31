@@ -11,7 +11,8 @@ fun MainRoute(
     viewModel: MainViewModel,
     onSetUpHistory: () -> Unit,
     onConnect: () -> Unit,
-    onOpenList: () -> Unit
+    onOpenList: () -> Unit,
+    onOpenDownloads: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sleep by viewModel.sleep.collectAsStateWithLifecycle()
@@ -38,11 +39,7 @@ fun MainRoute(
         },
         downloadWarning = {
             val warning by viewModel.downloadWarning.collectAsStateWithLifecycle()
-            DownloadWarningButton(
-                warning = warning,
-                onDownloadOverMobileData = viewModel::downloadOverMobileData,
-                onRetry = viewModel::retryDownloads
-            )
+            DownloadWarningButton(warning = warning, onOpen = onOpenDownloads)
         },
         debugActions = { DebugActions() }
     )

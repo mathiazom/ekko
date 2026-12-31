@@ -18,6 +18,7 @@ import kotlin.random.Random
 import kotlin.time.Clock
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeDao
+import no.oterbust.ekko.data.db.ExtraDownloadDao
 import no.oterbust.ekko.data.db.LaneDao
 import no.oterbust.ekko.data.db.ListenEventDao
 import no.oterbust.ekko.data.db.ListeningSessionDao
@@ -59,6 +60,9 @@ object DataModule {
 
     @Provides
     fun laneDao(database: EkkoDatabase): LaneDao = database.laneDao()
+
+    @Provides
+    fun extraDownloadDao(database: EkkoDatabase): ExtraDownloadDao = database.extraDownloadDao()
 
     @Provides
     @Singleton

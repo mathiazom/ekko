@@ -46,7 +46,6 @@
     <string name="download_failed_title">Nedlastingen feilet</string>
     <string name="download_failed_text">Noen episoder ble ikke lastet ned. Prøv igjen. Sjekk lagringsplassen hvis det skjer flere ganger.</string>
     <string name="download_retry">Prøv igjen</string>
-    <string name="download_close">Lukk</string>
     <string name="list_open">Episoder</string>
     <string name="list_title">Episoder</string>
     <string name="list_back">Tilbake</string>
@@ -57,6 +56,28 @@
     <string name="list_downloaded">Lastet ned</string>
     <string name="list_jump">Gå til kronologisk markør, %1$s</string>
     <string name="list_has_marker">%1$s, kronologisk markør</string>
+    <string name="downloads_title">Nedlastinger</string>
+    <string name="downloads_waiting_title">Venter på wifi</string>
+    <plurals name="downloads_queued">
+        <item quantity="one">%d episode i kø.</item>
+        <item quantity="other">%d episoder i kø.</item>
+    </plurals>
+    <plurals name="downloads_on_phone">
+        <item quantity="one">episode på telefonen · %1$s</item>
+        <item quantity="other">episoder på telefonen · %1$s</item>
+    </plurals>
+    <string name="downloads_fetching">Laster ned %1$d …</string>
+    <string name="downloads_offline">Skal du være offline?</string>
+    <string name="downloads_more">Last ned flere</string>
+    <string name="downloads_more_text">Henter flere episoder fra der du er nå, i tillegg til de vanlige.</string>
+    <plurals name="downloads_extra_count">
+        <item quantity="one">%d ekstra · slettes når du har hørt den</item>
+        <item quantity="other">%d ekstra · slettes etter hvert som du hører dem</item>
+    </plurals>
+    <string name="downloads_nothing_more">Det er ikke flere episoder å hente herfra.</string>
+    <string name="downloads_remove_extras">Fjern ekstra</string>
+    <string name="downloads_extras">Ekstra</string>
+    <string name="downloads_failed_row">Feilet</string>
     <string name="lane_chronological">Kronologisk</string>
     <string name="lane_unheard">Uhørt</string>
     <string name="lane_detour">Avstikker</string>

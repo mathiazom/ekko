@@ -3,9 +3,9 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** none; next is 9 (episode list and download center). Slice 8 is done but not
-  deployed: push, update the server, then the app. The other order leaves backups failing, and the
-  phone shows no hint until its first backup has succeeded. Slice 7 is deployed.
+- **Current slice:** 9 (episode list and download center). Round A, the list, is committed. Round
+  B, the download center and extras, is committed and tried on the emulator. Left:
+  `/slice-end`. Slices 7 and 8 are deployed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
@@ -20,7 +20,7 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   then: the screen shows the rewind on resume, with undo. Slice 7: one user, pairing from the app, a
   login on the catalog and a `photos` collection. Slice 8: daily snapshot backups, restore when
   signing in to an empty app, and a hint with "Prøv nå" when backups stop succeeding.
-- **Next:** deploy slice 8, then slice 9. The latest release tag is v0.6.0.
+- **Next:** end the slice. The latest release tag is v0.6.0.
 - **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed
   (Android 12+ may refuse the start from `PlatformScheduler`; `WorkManagerScheduler` is the
   alternative);

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -73,6 +75,7 @@ fun EpisodeListScreen(
     state: EpisodeListUiState?,
     onBack: () -> Unit,
     onPlay: (String) -> Unit,
+    onOpenDownloads: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
@@ -92,6 +95,13 @@ fun EpisodeListScreen(
                     text = stringResource(R.string.list_title),
                     style = MaterialTheme.typography.headlineSmall
                 )
+                Spacer(modifier = Modifier.weight(1f))
+                FilledTonalIconButton(onClick = onOpenDownloads) {
+                    Icon(
+                        painterResource(R.drawable.ic_download),
+                        contentDescription = stringResource(R.string.downloads_title)
+                    )
+                }
             }
             if (state != null) Episodes(state, onPlay)
         }

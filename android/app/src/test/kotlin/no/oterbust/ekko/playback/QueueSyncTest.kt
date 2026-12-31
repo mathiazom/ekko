@@ -67,6 +67,7 @@ class QueueSyncTest {
             database.laneDao(),
             database.episodeDao(),
             database.listenEventDao(),
+            database.extraDownloadDao(),
             clock,
             Random(1)
         )

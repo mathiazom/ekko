@@ -73,7 +73,7 @@ class MainViewModel @Inject constructor(
     listening: ListeningRepository,
     private val sleepTimer: SleepTimer,
     private val sleepSettings: SleepSettings,
-    private val downloads: DownloadRepository,
+    downloads: DownloadRepository,
     backups: BackupRepository,
     private val workManager: WorkManager,
     private val clock: Clock,
@@ -150,12 +150,6 @@ class MainViewModel @Inject constructor(
             }
         }
         refresh()
-    }
-
-    fun downloadOverMobileData() = downloads.downloadOverMobileData()
-
-    fun retryDownloads() {
-        viewModelScope.launch { downloads.retryFailed() }
     }
 
     fun retryBackup() = backUpNow(workManager)
