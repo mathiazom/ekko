@@ -41,9 +41,9 @@ import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.dateText
 import no.oterbust.ekko.model.fewLeftLimit
 import no.oterbust.ekko.playback.nameRes
-import no.oterbust.ekko.ui.main.WarningColors
-import no.oterbust.ekko.ui.main.amberColors
-import no.oterbust.ekko.ui.main.redColors
+import no.oterbust.ekko.ui.theme.WarningColors
+import no.oterbust.ekko.ui.theme.amberColors
+import no.oterbust.ekko.ui.theme.redColors
 
 private val extraSteps = listOf(5, 10, 20)
 

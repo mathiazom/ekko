@@ -1,7 +1,9 @@
 package no.oterbust.ekko
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -35,7 +37,11 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         splashScreen.setKeepOnScreenCondition { setupViewModel.step.value == SetupStep.LOADING }
-        enableEdgeToEdge()
+        // The app is dark whatever the phone is set to, so the bars always need light icons.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContent {
             EkkoTheme {
                 val step by setupViewModel.step.collectAsStateWithLifecycle()

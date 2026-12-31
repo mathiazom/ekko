@@ -10,6 +10,13 @@ The public copy has no host photos. The full version is a private claude.ai arti
 Norwegian bokmål. Weekdays and months lowercase. The app name "ekko" is not shown in the UI;
 the ring logo is.
 
+## Dark only, with our own colors
+The app has the prototype's palette whatever the phone is set to, and no dynamic color.
+- **Why:** the look is part of the design: warm dark, for listening in bed.
+- **Rejected:** a light theme — a second palette to design that would not be used. Material You
+  dynamic color — replaces the palette with one from the wallpaper.
+- **Revisit if:** the app is hard to read in daylight.
+
 ## The main screen never scrolls
 The artwork takes the leftover height; the date shrinks to fit one line.
 - **Why:** a scrolling main screen made the controls feel unstable and the layout look like

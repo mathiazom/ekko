@@ -34,6 +34,7 @@ import no.oterbust.ekko.backup.BackupNowState
 import no.oterbust.ekko.data.BackupOverdue
 import no.oterbust.ekko.model.dayMonthText
 import no.oterbust.ekko.model.weekdayText
+import no.oterbust.ekko.ui.theme.amberColors
 
 /** Nothing while backups are fine; else a pill with the number of days that opens more. */
 @OptIn(ExperimentalMaterial3Api::class)

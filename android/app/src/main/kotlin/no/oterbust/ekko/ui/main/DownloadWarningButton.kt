@@ -8,17 +8,12 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import no.oterbust.ekko.R
 import no.oterbust.ekko.model.DownloadWarning
-
-internal data class WarningColors(val content: Color, val container: Color)
-
-// From the prototype; the theme doesn't have them yet (slice 11).
-internal val amberColors = WarningColors(Color(0xFFE8B062), Color(0xFF3B2E1F))
-internal val redColors = WarningColors(Color(0xFFE07A5F), Color(0xFF3E2620))
+import no.oterbust.ekko.ui.theme.amberColors
+import no.oterbust.ekko.ui.theme.redColors
 
 /** Nothing while downloads are fine; else an icon that opens the download center. */
 @Composable
