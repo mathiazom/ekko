@@ -104,8 +104,12 @@ There's no skip-to-next-episode control.
   listening, skips recorded separately from listens, and an undo toast.
 
 ### Playing from the list (tentative)
-Tapping an episode: if it's a lane's current episode, switch to that lane; if unheard, go to
-Uhørt from there; otherwise start an Avstikker from there. Never moves the marker.
+Tapping an episode plays it. If a lane is on it, that lane takes over. Otherwise an unheard
+episode plays in Uhørt, and any other starts an Avstikker there. Never moves the marker. A detour
+that was left does not count as being on its episode. Compilations are not listed. The rule is in
+`LaneRulesTest`.
+- **Why:** the list is for finding an episode, so it should not need a choice of lane as well. A
+  left detour has no downloads to go back to, and no lane has a place for a compilation.
 
 ## Sleep timer
 
@@ -150,7 +154,8 @@ wifi, such as a phone hotspot, does not count.
 ### A detour is kept only while you are on it
 Switching away from Avstikker removes its downloads.
 - **Why:** switching back rolls a new start, so they would not be played.
-- **Assumes:** the lane control is the only way back into a detour.
+- **Assumes:** nothing takes up a detour that was left. The episode list starts a new one instead
+  (see *Playing from the list*).
 
 A newly rolled detour therefore needs network until it has downloaded.
 

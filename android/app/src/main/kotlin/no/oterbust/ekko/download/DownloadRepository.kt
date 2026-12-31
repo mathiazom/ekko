@@ -38,6 +38,11 @@ class DownloadRepository @Inject constructor(
         )
     }
 
+    /** The episodes that can be played without network. */
+    val downloadedIds: Flow<Set<String>> = snapshot
+        .map { it.statuses.filterValues { status -> status == DownloadStatus.DOWNLOADED }.keys }
+        .distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val warning: Flow<DownloadWarning?> = lanes.activeLaneEpisodes
         .flatMapLatest { episodes ->

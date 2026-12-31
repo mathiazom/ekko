@@ -164,6 +164,12 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { lanes.switchTo(lane) }
     }
 
+    // Here and not with the list, which is gone before the episode has loaded.
+    fun playFromList(episodeId: String) {
+        playback.playWhenLoaded(episodeId)
+        viewModelScope.launch { lanes.playFromList(episodeId) }
+    }
+
     fun setSleepTimer(setting: SleepSetting?) {
         if (setting == null) sleepTimer.cancel() else sleepTimer.set(setting)
     }

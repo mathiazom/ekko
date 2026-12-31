@@ -28,4 +28,11 @@ class EpisodeFormatTest {
         assertEquals("juli 2024", Instant.parse("2024-07-15T12:00:00Z").monthText(oslo))
         assertEquals("januar 2027", Instant.parse("2026-12-31T23:30:00Z").monthText(oslo))
     }
+
+    @Test
+    fun `short months are three letters`() {
+        val expected = "jan feb mar apr mai jun jul aug sep okt nov des".split(" ")
+
+        assertEquals(expected, java.time.Month.entries.map { it.shortText() })
+    }
 }

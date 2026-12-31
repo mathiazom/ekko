@@ -27,8 +27,10 @@ import no.oterbust.ekko.model.TimelineEntry
 import no.oterbust.ekko.model.currentIn
 import no.oterbust.ekko.model.isDetourCandidate
 import no.oterbust.ekko.model.laneEpisodes
+import no.oterbust.ekko.model.laneToSwitchTo
 import no.oterbust.ekko.model.pickDetourStart
 import no.oterbust.ekko.model.seededListens
+import no.oterbust.ekko.model.startOf
 import no.oterbust.ekko.model.unheardResume
 import no.oterbust.ekko.model.upcoming
 import no.oterbust.ekko.model.wantedDownloads
@@ -72,6 +74,21 @@ class LaneRepository @Inject constructor(
                 .mapNotNull { episode(it) }
         }.distinctUntilChanged()
 
+    /** The episode each lane in use is on, by episode id. A detour that was left is not. */
+    val laneMarks: Flow<Map<String, Lane>> =
+        combine(episodes.observeTimeline(), lanes.observeAll()) { timeline, laneEntities ->
+            val activeLane = laneEntities.activeLane()
+            val laneStates = laneEntities.toStates()
+            // Reversed, so that the first lane in the order keeps a shared episode.
+            Lane.entries
+                .filter { it != Lane.DETOUR || activeLane == Lane.DETOUR }
+                .reversed()
+                .mapNotNull { lane ->
+                    startOf(lane, activeLane, laneStates[lane], timeline)?.let { it to lane }
+                }
+                .toMap()
+        }.distinctUntilChanged()
+
     /** Makes [lane] the active one. A detour is rolled anew every time, also when active. */
     suspend fun switchTo(lane: Lane) {
         database.withWriteTransaction {
@@ -85,18 +102,27 @@ class LaneRepository @Inject constructor(
                 Lane.DETOUR -> pickDetourStart(timeline, now, random)
             } ?: return@withWriteTransaction
 
-            lanes.upsert(
-                LaneEntity(
-                    lane = lane,
-                    episodeId = episodeId,
-                    detourStartId = episodeId.takeIf { lane == Lane.DETOUR },
-                    // Still caught up only if the lane hasn't moved.
-                    finished =
-                        previousLaneEntity?.episodeId == episodeId && previousLaneEntity.finished,
-                    activatedAt = now,
-                    updatedAt = now
-                )
-            )
+            activate(lane, episodeId, previousLaneEntity, now)
+        }
+    }
+
+    /**
+     * [episodeId] was tapped in the list: makes the lane that plays it active, on that episode.
+     * The chronological marker never moves. The rule for which lane is laneToSwitchTo.
+     */
+    suspend fun playFromList(episodeId: String) {
+        database.withWriteTransaction {
+            val laneEntities = lanes.all()
+            val timeline = episodes.timeline()
+            val lane = laneToSwitchTo(
+                episodeId,
+                laneEntities.activeLane(),
+                laneEntities.toStates(),
+                timeline
+            ) ?: return@withWriteTransaction
+            val previousLaneEntity = laneEntities.find { it.lane == lane }
+
+            activate(lane, episodeId, previousLaneEntity, clock.now())
         }
     }
 
@@ -175,6 +201,27 @@ class LaneRepository @Inject constructor(
                 activatedAt = previousLaneEntity?.activatedAt ?: neverActivated
             )
         }
+    }
+
+    /** Makes [lane] the active one, on [episodeId]. A detour starts there. */
+    private suspend fun activate(
+        lane: Lane,
+        episodeId: String,
+        previousLaneEntity: LaneEntity?,
+        now: Instant
+    ) {
+        lanes.upsert(
+            LaneEntity(
+                lane = lane,
+                episodeId = episodeId,
+                detourStartId = episodeId.takeIf { lane == Lane.DETOUR },
+                // Still caught up only if the lane hasn't moved.
+                finished =
+                    previousLaneEntity?.episodeId == episodeId && previousLaneEntity.finished,
+                activatedAt = now,
+                updatedAt = now
+            )
+        )
     }
 
     private suspend fun saveLane(

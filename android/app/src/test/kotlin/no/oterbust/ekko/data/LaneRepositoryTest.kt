@@ -508,4 +508,104 @@ class LaneRepositoryTest {
         assertEquals("rr:e2", withTimeout(5.seconds) { ids.receive() })
         collector.cancel()
     }
+
+    // Time passes between two taps, as with switchTo.
+    private suspend fun tap(number: Int) {
+        clock.now += 1.seconds
+        repository.playFromList("rr:e$number")
+    }
+
+    @Test
+    fun `playing an unheard episode from the list moves the unheard lane there`() = runBlocking {
+        store(1, 2, 3, 4)
+
+        tap(3)
+
+        assertEquals(Lane.UNHEARD, queue().lane)
+        assertEquals("rr:e3", current())
+        assertEquals(Lane.UNHEARD to "rr:e4", next())
+    }
+
+    @Test
+    fun `playing a heard episode from the list starts a detour there`() = runBlocking {
+        store(1, 2, 3)
+        heard(2, 3)
+
+        tap(2)
+
+        assertEquals(Lane.DETOUR, queue().lane)
+        assertEquals("rr:e2", current())
+        assertEquals(2, queue().detourStartNumber)
+    }
+
+    @Test
+    fun `playing from the list never moves the marker`() = runBlocking {
+        store(1, 2, 3, 4)
+        heard(1)
+        moveOn()
+        tap(4)
+        tap(1)
+
+        switchTo(Lane.CHRONOLOGICAL)
+
+        assertEquals("rr:e2", current())
+    }
+
+    @Test
+    fun `playing the marker from the list switches back to the chronological lane`() = runBlocking {
+        store(1, 2, 3)
+        switchTo(Lane.CHRONOLOGICAL)
+        tap(3)
+
+        tap(1)
+
+        assertEquals(Lane.CHRONOLOGICAL, queue().lane)
+        assertEquals("rr:e1", current())
+    }
+
+    @Test
+    fun `playing the current episode of a detour keeps where it started`() = runBlocking {
+        store(1, 2, 3)
+        heard(1, 2, 3)
+        tap(2)
+        moveOn()
+
+        tap(3)
+
+        assertEquals("rr:e3", current())
+        assertEquals(2, queue().detourStartNumber)
+    }
+
+    @Test
+    fun `playing a finished marker from the list keeps it caught up`() = runBlocking {
+        store(1, 2)
+        heard(2)
+        moveOn()
+        endCurrent()
+        tap(1)
+
+        tap(2)
+        store(3)
+
+        assertEquals("rr:e3", current())
+    }
+
+    @Test
+    fun `each lane in use marks its episode, but not a detour that was left`() = runBlocking {
+        store(1, 2, 3, 4)
+        heard(1, 2)
+        tap(2)
+
+        assertEquals(
+            mapOf("rr:e1" to Lane.CHRONOLOGICAL, "rr:e2" to Lane.DETOUR, "rr:e3" to Lane.UNHEARD),
+            repository.laneMarks.first()
+        )
+
+        switchTo(Lane.CHRONOLOGICAL)
+
+        assertEquals(
+            mapOf("rr:e1" to Lane.CHRONOLOGICAL, "rr:e3" to Lane.UNHEARD),
+            repository.laneMarks.first()
+        )
+    }
 }

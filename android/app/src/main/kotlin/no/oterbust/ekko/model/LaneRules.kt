@@ -31,6 +31,41 @@ fun currentIn(lane: Lane, state: LaneState?, timeline: List<TimelineEntry>): Str
     Lane.DETOUR -> state?.episodeId
 }
 
+/**
+ * The lane to switch to when [episodeId] is tapped in the list, or null if it is what the active
+ * lane is on already. LaneRulesTest spells out the rule; the why is in
+ * docs/product.md#playing-from-the-list-tentative.
+ */
+fun laneToSwitchTo(
+    episodeId: String,
+    activeLane: Lane,
+    laneStates: Map<Lane, LaneState>,
+    timeline: List<TimelineEntry>
+): Lane? {
+    if (currentIn(activeLane, laneStates[activeLane], timeline) == episodeId) {
+        return null
+    }
+    if (currentIn(Lane.CHRONOLOGICAL, laneStates[Lane.CHRONOLOGICAL], timeline) == episodeId) {
+        return Lane.CHRONOLOGICAL
+    }
+    if (timeline.firstOrNull { it.id == episodeId }?.isUnheard == true) {
+        return Lane.UNHEARD
+    }
+    return Lane.DETOUR
+}
+
+/** What [lane] plays now if it is active, or would play if it was switched to. */
+fun startOf(
+    lane: Lane,
+    activeLane: Lane,
+    state: LaneState?,
+    timeline: List<TimelineEntry>
+): String? = if (lane == Lane.UNHEARD && activeLane != Lane.UNHEARD) {
+    unheardResume(state, timeline)
+} else {
+    currentIn(lane, state, timeline)
+}
+
 /** The entries following [id]: none if it is last or not in the list. */
 private fun List<TimelineEntry>.after(id: String) = dropWhile { it.id != id }.drop(1)
 

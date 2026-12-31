@@ -1,0 +1,70 @@
+package no.oterbust.ekko.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import kotlinx.serialization.Serializable
+import no.oterbust.ekko.ui.episodes.EpisodeListScreen
+import no.oterbust.ekko.ui.episodes.EpisodeListViewModel
+import no.oterbust.ekko.ui.main.MainRoute
+import no.oterbust.ekko.ui.main.MainViewModel
+
+// Serializable, so that the back stack survives the process being killed.
+@Serializable
+private data object MainKey : NavKey
+
+@Serializable
+private data object EpisodeListKey : NavKey
+
+/** The screens and the back stack between them. */
+@Composable
+fun EkkoNavigation(
+    mainViewModel: MainViewModel,
+    onSetUpHistory: () -> Unit,
+    onConnect: () -> Unit
+) {
+    val backStack = rememberNavBackStack(MainKey)
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        // The second one gives each screen ViewModels that are cleared when it is popped.
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        entryProvider = entryProvider {
+            entry<MainKey> {
+                MainRoute(
+                    viewModel = mainViewModel,
+                    onSetUpHistory = onSetUpHistory,
+                    onConnect = onConnect,
+                    // Not twice, if tapped again while the screen slides in.
+                    onOpenList = {
+                        if (EpisodeListKey !in backStack) backStack.add(EpisodeListKey)
+                    }
+                )
+            }
+            entry<EpisodeListKey> {
+                val viewModel: EpisodeListViewModel = hiltViewModel()
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                EpisodeListScreen(
+                    state = state,
+                    onBack = { backStack.remove(EpisodeListKey) },
+                    onPlay = { episodeId ->
+                        // False for a second tap while the list is on its way out.
+                        if (backStack.remove(EpisodeListKey)) {
+                            mainViewModel.playFromList(episodeId)
+                        }
+                    }
+                )
+            }
+        }
+    )
+}

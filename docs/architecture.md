@@ -73,7 +73,9 @@ notification also shows skip-30 buttons, set as media button preferences.
 ### The player holds the current and the next episode
 The service's `QueueSync` collects the active lane's queue from Room and makes the player's
 playlist match it. The player pauses at the end of each item unless a minute sleep timer is
-running, and moving to the next one moves the lane. The screen changes lanes by writing to Room, never by giving the player an episode.
+running, and moving to the next one moves the lane. The screen changes lanes by writing to Room, never
+by giving the player an episode. To play a tapped episode, it waits for the player to have loaded it
+(`PlayWhenLoaded`).
 - **Why:** an episode ends and the next is queued with no UI alive, and the playlist already
   does the queueing.
 - **Rejected:** one item, swapped when it ends — rebuilds the playlist by hand. Media3 custom

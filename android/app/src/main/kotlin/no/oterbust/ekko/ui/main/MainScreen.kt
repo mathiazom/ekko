@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,6 +59,7 @@ fun MainScreen(
     onSetUpHistory: () -> Unit,
     onConnect: () -> Unit,
     onRetryLoading: () -> Unit,
+    onOpenList: () -> Unit,
     backupHint: @Composable () -> Unit = {},
     downloadWarning: @Composable () -> Unit = {},
     debugActions: @Composable () -> Unit = {}
@@ -103,6 +107,12 @@ fun MainScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 backupHint()
                 downloadWarning()
+                FilledTonalIconButton(onClick = onOpenList) {
+                    Icon(
+                        painterResource(R.drawable.ic_list),
+                        contentDescription = stringResource(R.string.list_open)
+                    )
+                }
             }
         }
     }

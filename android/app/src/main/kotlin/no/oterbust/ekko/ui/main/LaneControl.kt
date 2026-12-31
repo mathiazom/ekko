@@ -144,7 +144,7 @@ private fun LaneIcon(@DrawableRes icon: Int, tint: Color = LocalContentColor.cur
 }
 
 @DrawableRes
-private fun Lane.icon(): Int = when (this) {
+internal fun Lane.icon(): Int = when (this) {
     Lane.CHRONOLOGICAL -> R.drawable.ic_lane_chronological
     Lane.UNHEARD -> R.drawable.ic_lane_unheard
     Lane.DETOUR -> R.drawable.ic_lane_detour

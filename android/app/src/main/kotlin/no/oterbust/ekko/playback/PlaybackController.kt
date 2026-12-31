@@ -33,6 +33,8 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
 
+    private var pendingPlay: PlayWhenLoaded? = null
+
     fun connect() {
         val future = MediaController.Builder(
             context,
@@ -66,6 +68,13 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
         controller?.let { if (it.isPlaying) it.pause() else it.play() }
     }
 
+    /** Plays [episodeId] once the session has loaded it. A new call replaces the one before. */
+    fun playWhenLoaded(episodeId: String) {
+        val connected = controller ?: return
+        pendingPlay?.cancel()
+        pendingPlay = PlayWhenLoaded(connected, episodeId).also { it.start() }
+    }
+
     fun seekBack() {
         controller?.seekBack()
     }
@@ -86,6 +95,7 @@ class PlaybackController @Inject constructor(@ApplicationContext private val con
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         controller = null
+        pendingPlay = null
         _state.value = PlaybackUiState()
     }
 }

@@ -245,4 +245,90 @@ class LaneRulesTest {
         assertEquals(0.8, picks.count { it == "e2" } / draws.toDouble(), 0.02)
         assertEquals(draws, picks.count { it == "e1" || it == "e2" })
     }
+
+    // --- Tapping an episode in the list ---
+
+    private fun tap(
+        episodeId: String,
+        activeLane: Lane,
+        timeline: List<TimelineEntry>,
+        vararg states: LaneState
+    ) = laneToSwitchTo(episodeId, activeLane, states.associateBy { it.lane }, timeline)
+
+    @Test
+    fun `tapping the active lane's episode changes nothing`() {
+        val timeline = listOf(heard(1), unheard(2))
+
+        assertNull(tap("e1", Lane.DETOUR, timeline, on(Lane.DETOUR, "e1")))
+        assertNull(tap("e2", Lane.UNHEARD, timeline, on(Lane.UNHEARD, "e2")))
+        // Never used, the chronological lane is on the first episode.
+        assertNull(tap("e1", Lane.CHRONOLOGICAL, timeline))
+    }
+
+    // It can count as heard while it is still the one playing, near the end or played again.
+    @Test
+    fun `tapping the unheard lane's episode changes nothing once it is heard`() {
+        val timeline = listOf(heard(1), heard(2, daysAgo = 0), unheard(3))
+
+        assertNull(tap("e2", Lane.UNHEARD, timeline, on(Lane.UNHEARD, "e2")))
+    }
+
+    @Test
+    fun `tapping the marker switches to the chronological lane, heard or not`() {
+        val timeline = listOf(heard(1), heard(2), unheard(3))
+        val marker = on(Lane.CHRONOLOGICAL, "e2")
+
+        assertEquals(
+            Lane.CHRONOLOGICAL,
+            tap("e2", Lane.DETOUR, timeline, marker, on(Lane.DETOUR, "e1"))
+        )
+    }
+
+    @Test
+    fun `the marker wins over the unheard lane when both are on the episode`() {
+        val timeline = listOf(heard(1), unheard(2))
+        val marker = on(Lane.CHRONOLOGICAL, "e2")
+
+        assertEquals(
+            Lane.CHRONOLOGICAL,
+            tap("e2", Lane.DETOUR, timeline, marker, on(Lane.DETOUR, "e1"))
+        )
+    }
+
+    @Test
+    fun `tapping an unheard episode plays it in the unheard lane`() {
+        val timeline = listOf(heard(1), unheard(2), unheard(3))
+
+        assertEquals(Lane.UNHEARD, tap("e3", Lane.CHRONOLOGICAL, timeline))
+        assertEquals(Lane.UNHEARD, tap("e3", Lane.UNHEARD, timeline, on(Lane.UNHEARD, "e2")))
+    }
+
+    @Test
+    fun `tapping any other episode starts a detour there, also one heard recently`() {
+        val timeline = listOf(heard(1), heard(2, daysAgo = 1), unheard(3))
+
+        assertEquals(Lane.DETOUR, tap("e2", Lane.CHRONOLOGICAL, timeline))
+        assertEquals(Lane.DETOUR, tap("e2", Lane.DETOUR, timeline, on(Lane.DETOUR, "e1")))
+    }
+
+    @Test
+    fun `the unheard lane's stored episode is not its current one once heard`() {
+        val timeline = listOf(heard(1), heard(2), unheard(3))
+
+        assertEquals(
+            Lane.DETOUR,
+            tap("e2", Lane.CHRONOLOGICAL, timeline, on(Lane.UNHEARD, "e2"))
+        )
+    }
+
+    // Its downloads are gone, so there is nothing to take up again.
+    @Test
+    fun `tapping where an inactive detour was starts a new one`() {
+        val timeline = listOf(heard(1), heard(2))
+
+        assertEquals(
+            Lane.DETOUR,
+            tap("e2", Lane.CHRONOLOGICAL, timeline, on(Lane.DETOUR, "e2"))
+        )
+    }
 }

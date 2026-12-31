@@ -44,18 +44,6 @@ fun laneEpisodes(
         .toList()
 }
 
-/** What [lane] plays now if it is active, or would play if it was switched to. */
-private fun startOf(
-    lane: Lane,
-    activeLane: Lane,
-    state: LaneState?,
-    timeline: List<TimelineEntry>
-): String? = if (lane == Lane.UNHEARD && activeLane != Lane.UNHEARD) {
-    unheardResume(state, timeline)
-} else {
-    currentIn(lane, state, timeline)
-}
-
 enum class DownloadStatus { DOWNLOADED, PENDING, FAILED }
 
 /** What to tell the listener about downloads; null is the normal state, with nothing shown. */

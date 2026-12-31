@@ -47,6 +47,16 @@
     <string name="download_failed_text">Noen episoder ble ikke lastet ned. Prøv igjen. Sjekk lagringsplassen hvis det skjer flere ganger.</string>
     <string name="download_retry">Prøv igjen</string>
     <string name="download_close">Lukk</string>
+    <string name="list_open">Episoder</string>
+    <string name="list_title">Episoder</string>
+    <string name="list_back">Tilbake</string>
+    <string name="list_filter_all">Alle</string>
+    <string name="list_filter_unheard">Uhørt %1$d</string>
+    <string name="list_row_meta">%1$s · #%2$d</string>
+    <string name="list_row_meta_heard">%1$s · #%2$d · %3$d×</string>
+    <string name="list_downloaded">Lastet ned</string>
+    <string name="list_jump">Gå til kronologisk markør, %1$s</string>
+    <string name="list_has_marker">%1$s, kronologisk markør</string>
     <string name="lane_chronological">Kronologisk</string>
     <string name="lane_unheard">Uhørt</string>
     <string name="lane_detour">Avstikker</string>
