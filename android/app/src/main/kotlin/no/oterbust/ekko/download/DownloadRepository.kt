@@ -40,7 +40,7 @@ class DownloadRepository @Inject constructor(
         )
     }
 
-    /** How far the downloads under way have got, in percent. */
+    // Percent per download under way. Polled: DownloadManager.Listener is not told about progress.
     val progress: Flow<Map<String, Float>> = flow {
         while (true) {
             emit(downloads.progress())

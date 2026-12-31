@@ -184,6 +184,6 @@ that is away for a night is normal, and nothing is lost in the meantime.
 
 - First launch: pairing, importing/seeding history, choosing where the marker starts.
 - Playback speed: not in v1 unless missed.
-- Which settings are user-visible (cooldown, wifi-only, storage limit).
+- Which settings are user-visible (cooldown, episodes ready per lane, wifi-only, storage limit).
 - Different artwork per era.
 - Accessibility: large text, TalkBack labels.

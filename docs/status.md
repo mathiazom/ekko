@@ -3,9 +3,8 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** 9 (episode list and download center). Round A, the list, is committed. Round
-  B, the download center and extras, is committed and tried on the emulator. Left:
-  `/slice-end`. Slices 7 and 8 are deployed.
+- **Current slice:** none. 9 (episode list and download center) is done. Slices 7 and 8 are
+  deployed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
@@ -19,8 +18,9 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   downloaded on wifi and played from the cache, with a warning and a mobile-data override. Since
   then: the screen shows the rewind on resume, with undo. Slice 7: one user, pairing from the app, a
   login on the catalog and a `photos` collection. Slice 8: daily snapshot backups, restore when
-  signing in to an empty app, and a hint with "Prøv nå" when backups stop succeeding.
-- **Next:** end the slice. The latest release tag is v0.6.0.
+  signing in to an empty app, and a hint with "Prøv nå" when backups stop succeeding. Slice 9:
+  Navigation 3, the episode list, and the download center with extra episodes.
+- **Next:** slice 10, first launch. The latest release tag is v0.6.0.
 - **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed
   (Android 12+ may refuse the start from `PlatformScheduler`; `WorkManagerScheduler` is the
   alternative);
@@ -28,7 +28,8 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   bridge can't record); flicking the custom timer wheel; seeding again, and a detour from a
   seeded episode (both unit tested); pairing over real HTTPS; uploading and fetching a photo; the
   rate limit behind the proxy; the launch refresh running beside the catalog fetch; backup and
-  restore on the phone against the homelab; the daily run firing by itself.
+  restore on the phone against the homelab; the daily run firing by itself; an extra being
+  removed once heard (unit tested).
 - **Loose ends:** if something other than the screen or a headphone button creates the playback
   service while the app is closed, `DownloadSync` may be refused a service start and crash (not
   reproduced); instrumented-test skeleton; the media session accepts any controller (the
@@ -43,4 +44,5 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   also clear a login made in the meantime (narrow, left as is); `BackupWorker` logs nothing when
   it fails; the first backup after signing in can wait up to a day; a restore into an empty app
   brings back listens and positions for episodes the feeds have since dropped, and a lane
-  pointing at one stays on "Henter episoder …" (seen with the sample catalog).
+  pointing at one stays on "Henter episoder …" (seen with the sample catalog); the episode list
+  has little room in landscape (slice 11).

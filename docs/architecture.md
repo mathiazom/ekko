@@ -118,7 +118,9 @@ downloaded is read from Media3's own index and not copied into Room.
 ### Extras are stored in Room as requests
 A table holds which episodes were asked for and when, not whether they are downloaded. It is not
 part of the backup.
-- **Why:** Media3's index stays the one record of downloads, and downloads belong to this phone.
+- **Why:** Media3's index stays the one record of downloads, and downloads belong to this phone. The
+  request has to outlive the process: `DownloadSync` removes every download that is not wanted,
+  finished or not.
 
 ### The episode ID is the cache key
 The download and the `MediaItem` both use it.
