@@ -55,6 +55,9 @@ internal val ekkoColorScheme = darkColorScheme(
 
 data class WarningColors(val content: Color, val container: Color)
 
+/** Longer running text, between [ink] and the subtle one in weight. */
+val bodyInk = Color(0xFFDCD2CA)
+
 // Not Material roles: tertiary and error have these values, but say nothing about severity.
 val amberColors = WarningColors(amber, amberContainer)
 val redColors = WarningColors(clay, clayContainer)

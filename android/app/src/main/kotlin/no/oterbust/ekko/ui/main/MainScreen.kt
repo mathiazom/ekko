@@ -1,49 +1,70 @@
 package no.oterbust.ekko.ui.main
 
-import androidx.compose.animation.core.Animatable
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlin.time.Duration.Companion.minutes
+import androidx.window.core.layout.WindowSizeClass
+import kotlin.time.Duration
 import no.oterbust.ekko.R
-import no.oterbust.ekko.model.Episode
-import no.oterbust.ekko.model.Era
 import no.oterbust.ekko.model.Lane
-import no.oterbust.ekko.model.ListenHistory
 import no.oterbust.ekko.model.SleepSetting
-import no.oterbust.ekko.model.dateText
-import no.oterbust.ekko.model.monthText
-import no.oterbust.ekko.model.weekdayText
-import no.oterbust.ekko.playback.PlaybackUiState
 import no.oterbust.ekko.playback.Rewind
 
-private const val DESCRIPTION_MAX_LINES = 6
-private const val REWIND_ANIMATION_MS = 600
+private val maxArtworkHeight = 376.dp
 
+/**
+ * The playing episode and its controls, which never scroll (docs/ux.md). Only the expanded
+ * description does. A low window puts the artwork beside the rest instead of above it.
+ */
 @Composable
 fun MainScreen(
     state: MainUiState,
@@ -53,6 +74,7 @@ fun MainScreen(
     onPlayPause: () -> Unit,
     onSeekBack: () -> Unit,
     onSeekForward: () -> Unit,
+    onSeekTo: (Duration) -> Unit,
     rewind: Rewind?,
     onUndoRewind: () -> Unit,
     onSwitchLane: (Lane) -> Unit,
@@ -62,190 +84,219 @@ fun MainScreen(
     signInHint: @Composable () -> Unit = {},
     backupHint: @Composable () -> Unit = {},
     downloadWarning: @Composable () -> Unit = {},
-    debugActions: @Composable () -> Unit = {}
+    debugActions: (@Composable () -> Unit)? = null
 ) {
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            if (state.queue != null) {
-                LaneControl(state.queue, onSwitch = onSwitchLane)
-                EpisodeHeader(state.queue.current, state.history)
-            } else {
-                NoEpisode(
-                    loadFailed = state.loadFailed,
-                    onSignIn = onSignIn,
-                    onRetry = onRetryLoading
-                )
-            }
-            Controls(
-                state = state.playback,
-                rewind = rewind,
-                onUndoRewind = onUndoRewind,
-                onPlayPause = onPlayPause,
-                onSeekBack = onSeekBack,
-                onSeekForward = onSeekForward
-            )
-            SleepButton(
-                sleep = sleep,
-                onSet = onSetSleepTimer,
-                onSetCustom = onSetCustomSleepTimer
-            )
-            debugActions()
+    val isLow = !currentWindowAdaptiveInfo().windowSizeClass
+        .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = isExpanded) { isExpanded = false }
+
+    val header = @Composable {
+        Header(onOpenList, debugActions) {
+            signInHint()
+            backupHint()
+            downloadWarning()
         }
-        // Over the column, so that nothing moves when a hint appears.
-        Box(
-            contentAlignment = Alignment.TopEnd,
-            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                signInHint()
-                backupHint()
-                downloadWarning()
-                FilledTonalIconButton(onClick = onOpenList) {
-                    Icon(
-                        painterResource(R.drawable.ic_list),
-                        contentDescription = stringResource(R.string.list_open)
+    }
+    val episode: @Composable (Modifier) -> Unit = { modifier ->
+        // A soft crossfade: growing and shrinking the parts one by one felt disjointed.
+        AnimatedContent(
+            targetState = isExpanded && state.queue != null,
+            transitionSpec = {
+                val direction = if (targetState) 1 else -1
+                fadeIn(tween(260, delayMillis = 130)) +
+                    slideInVertically(tween(260, delayMillis = 130)) {
+                        direction * it / 60
+                    } togetherWith
+                    fadeOut(tween(130)) + slideOutVertically(tween(130)) { -direction * it / 90 }
+            },
+            modifier = modifier
+        ) { expanded ->
+            when {
+                state.queue == null -> NoEpisode(state.loadFailed, onSignIn, onRetryLoading)
+
+                expanded -> ExpandedEpisode(
+                    queue = state.queue,
+                    history = state.history,
+                    showThumbnail = !isLow,
+                    onSwitchLane = onSwitchLane,
+                    onClose = { isExpanded = false }
+                )
+
+                else -> Column {
+                    if (!isLow) {
+                        // Takes the height the rest leaves over.
+                        Artwork(
+                            Modifier
+                                .weight(1f, fill = false)
+                                .heightIn(max = maxArtworkHeight)
+                                .fillMaxHeight()
+                                .fillMaxWidth()
+                                .padding(start = 20.dp, end = 20.dp, top = 4.dp)
+                        )
+                    }
+                    LaneControl(
+                        queue = state.queue,
+                        onSwitch = onSwitchLane,
+                        modifier = Modifier.padding(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = if (isLow) 4.dp else 14.dp
+                        )
+                    )
+                    EpisodeSummary(
+                        episode = state.queue.current,
+                        history = state.history,
+                        isLow = isLow,
+                        onExpand = { isExpanded = true },
+                        modifier = Modifier.padding(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = if (isLow) 8.dp else 18.dp
+                        )
                     )
                 }
             }
         }
     }
-}
+    val panel = @Composable {
+        PlaybackPanel(
+            state = state.playback,
+            sleep = sleep,
+            rewind = rewind,
+            isLow = isLow,
+            onSetSleepTimer = onSetSleepTimer,
+            onSetCustomSleepTimer = onSetCustomSleepTimer,
+            onPlayPause = onPlayPause,
+            onSeekBack = onSeekBack,
+            onSeekForward = onSeekForward,
+            onSeekTo = onSeekTo,
+            onUndoRewind = onUndoRewind
+        )
+    }
 
-@Composable
-private fun EpisodeHeader(episode: Episode, history: ListenHistory?) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            text = episode.airDate.weekdayText(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(text = episode.airDate.dateText(), style = MaterialTheme.typography.displaySmall)
-        Text(
-            text = stringResource(
-                R.string.main_episode_meta,
-                episode.number,
-                stringResource(episode.era.labelRes())
-            ),
-            style = MaterialTheme.typography.titleMedium
-        )
-        episode.extra?.let { Text(text = it, style = MaterialTheme.typography.titleSmall) }
-        history?.let { HistoryLine(it) }
-        Text(
-            text = episode.description,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = DESCRIPTION_MAX_LINES,
-            overflow = TextOverflow.Ellipsis
-        )
+    Surface(modifier = Modifier.fillMaxSize()) {
+        if (isLow) {
+            Row(modifier = Modifier.safeDrawingPadding()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    header()
+                    Artwork(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 4.dp, bottom = 12.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    episode(Modifier.weight(1f).fillMaxWidth())
+                    panel()
+                }
+            }
+        } else {
+            Column(modifier = Modifier.safeDrawingPadding()) {
+                header()
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    episode(Modifier.fillMaxSize())
+                    // Text scrolling under the panel fades out.
+                    if (isExpanded) {
+                        val background = MaterialTheme.colorScheme.background
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(28.dp)
+                                .background(
+                                    Brush.verticalGradient(listOf(Color.Transparent, background))
+                                )
+                        )
+                    }
+                }
+                panel()
+            }
+        }
     }
 }
 
 @Composable
-private fun HistoryLine(history: ListenHistory) {
-    val last = history.lastFinishedAt
-    Text(
-        text = when {
-            history.count == 0 -> stringResource(R.string.main_history_none)
-            last == null -> stringResource(R.string.main_history_undated, history.count)
-            else -> stringResource(R.string.main_history, history.count, last.monthText())
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+private fun Header(
+    onOpenList: () -> Unit,
+    debugActions: (@Composable () -> Unit)?,
+    hints: @Composable () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 20.dp)
+    ) {
+        var isDebugOpen by remember { mutableStateOf(false) }
+        Box {
+            Icon(
+                painterResource(R.drawable.ic_logo),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = debugActions != null) { isDebugOpen = true }
+                    .size(34.dp)
+            )
+            DropdownMenu(expanded = isDebugOpen, onDismissRequest = { isDebugOpen = false }) {
+                debugActions?.invoke()
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        hints()
+        FilledTonalIconButton(onClick = onOpenList) {
+            Icon(
+                painterResource(R.drawable.ic_list),
+                contentDescription = stringResource(R.string.list_open),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** A placeholder until the photos from the server are in place. */
+@Composable
+fun Artwork(modifier: Modifier = Modifier) {
+    Box(modifier = modifier) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_logo),
+                contentDescription = null,
+                tint = Color.Unspecified,
+                modifier = Modifier.fillMaxSize(0.4f).alpha(0.4f)
+            )
+        }
+    }
 }
 
 @Composable
 private fun NoEpisode(loadFailed: Boolean, onSignIn: () -> Unit, onRetry: () -> Unit) {
-    if (loadFailed) {
-        Text(
-            text = stringResource(R.string.main_load_failed),
-            style = MaterialTheme.typography.titleMedium
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(onClick = onRetry) { Text(stringResource(R.string.main_retry)) }
-            TextButton(onClick = onSignIn) { Text(stringResource(R.string.main_sign_in)) }
-        }
-    } else {
-        Text(
-            text = stringResource(R.string.main_loading),
-            style = MaterialTheme.typography.titleMedium
-        )
-    }
-}
-
-@Composable
-private fun Controls(
-    state: PlaybackUiState,
-    rewind: Rewind?,
-    onUndoRewind: () -> Unit,
-    onPlayPause: () -> Unit,
-    onSeekBack: () -> Unit,
-    onSeekForward: () -> Unit
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val position = formatTime(rewindingPosition(state.positionMs, rewind))
-        Text(
-            text = "$position / ${state.durationMs?.let(::formatTime) ?: "–"}",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        // Always takes its place, so that nothing moves when a notice appears.
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.height(48.dp)) {
-            rewind?.let { RewindLine(it, onUndoRewind) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
+    ) {
+        if (loadFailed) {
+            Text(
+                text = stringResource(R.string.main_load_failed),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Button(onClick = onRetry) { Text(stringResource(R.string.main_retry)) }
+                TextButton(onClick = onSignIn) { Text(stringResource(R.string.main_sign_in)) }
+            }
+        } else {
+            Text(
+                text = stringResource(R.string.main_loading),
+                style = MaterialTheme.typography.titleMedium
+            )
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Button(onClick = onSeekBack, enabled = state.isConnected) {
-            Text(stringResource(R.string.main_seek_back))
-        }
-        Button(onClick = onPlayPause, enabled = state.isConnected) {
-            Text(stringResource(if (state.isPlaying) R.string.main_pause else R.string.main_play))
-        }
-        Button(onClick = onSeekForward, enabled = state.isConnected) {
-            Text(stringResource(R.string.main_seek_forward))
-        }
-    }
-}
-
-/** [positionMs], but counting down from where playback had stopped when a rewind appears. */
-@Composable
-private fun rewindingPosition(positionMs: Long, rewind: Rewind?): Long {
-    // A new one for each rewind, so that not even the first frame shows the new position.
-    val progress = remember(rewind) { Animatable(0f) }
-    LaunchedEffect(progress) { progress.animateTo(1f, tween(REWIND_ANIMATION_MS)) }
-    val from = rewind?.from?.inWholeMilliseconds ?: return positionMs
-    return from + ((positionMs - from) * progress.value).toLong()
-}
-
-@Composable
-private fun RewindLine(rewind: Rewind, onUndo: () -> Unit) {
-    val distance = rewind.from - rewind.to
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = if (distance < 1.minutes) {
-                stringResource(R.string.main_rewound_seconds, distance.inWholeSeconds)
-            } else {
-                stringResource(R.string.main_rewound_minutes, distance.inWholeMinutes)
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        TextButton(onClick = onUndo) { Text(stringResource(R.string.main_rewind_undo)) }
-    }
-}
-
-private fun Era.labelRes() = when (this) {
-    Era.RR -> R.string.era_rr
-    Era.PAPAYA -> R.string.era_papaya
-}
-
-private fun formatTime(ms: Long): String {
-    val totalSeconds = ms / 1000
-    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From docs/design/prototype.html, nudged right so the triangle looks centered -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateX="-0.9">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7,5.27v13.46a1.5,1.5 0,0 0,2.3 1.27l10.4,-6.73a1.5,1.5 0,0 0,0 -2.54L9.3,4A1.5,1.5 0,0 0,7 5.27z" />
+    </group>
+</vector>

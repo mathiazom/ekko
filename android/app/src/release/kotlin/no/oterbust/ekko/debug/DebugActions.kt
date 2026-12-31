@@ -6,3 +6,5 @@ import androidx.compose.runtime.Composable
 @Composable
 fun DebugActions() {
 }
+
+const val HAS_DEBUG_ACTIONS = false

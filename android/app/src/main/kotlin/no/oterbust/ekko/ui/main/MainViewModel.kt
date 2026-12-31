@@ -197,6 +197,8 @@ class MainViewModel @Inject constructor(
 
     fun seekForward() = playback.seekForward()
 
+    fun seekTo(position: Duration) = playback.seekTo(position)
+
     fun undoRewind() {
         rewind.value?.let { playback.seekTo(it.from) }
     }

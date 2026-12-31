@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- docs/design/ekko-logo-dark-bg.svg. Draw it untinted. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="50"
+    android:viewportHeight="50">
+    <group
+        android:translateX="-5"
+        android:translateY="-7">
+        <path
+            android:fillColor="#8FCB9B"
+            android:pathData="M12.5,32a5.5,5.5 0,1 0,11 0a5.5,5.5 0,1 0,-11 0" />
+        <path
+            android:pathData="M25.7,22.8A12,12 0,0 1,25.7 41.2"
+            android:strokeColor="#F3ECE6"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+        <path
+            android:pathData="M30.9,16.7A20,20 0,0 1,30.9 47.3"
+            android:strokeAlpha="0.55"
+            android:strokeColor="#F3ECE6"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+        <path
+            android:pathData="M36,10.6A28,28 0 0,1 36,53.4"
+            android:strokeAlpha="0.25"
+            android:strokeColor="#F3ECE6"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+    </group>
+</vector>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.oterbust.ekko.debug.DebugActions
+import no.oterbust.ekko.debug.HAS_DEBUG_ACTIONS
 
 /** [MainScreen] with its state and actions taken from [viewModel]. */
 @Composable
@@ -32,6 +33,7 @@ fun MainRoute(
         onPlayPause = viewModel::togglePlayPause,
         onSeekBack = viewModel::seekBack,
         onSeekForward = viewModel::seekForward,
+        onSeekTo = viewModel::seekTo,
         rewind = rewind,
         onUndoRewind = viewModel::undoRewind,
         onSwitchLane = viewModel::switchLane,
@@ -51,7 +53,7 @@ fun MainRoute(
             val warning by viewModel.downloadWarning.collectAsStateWithLifecycle()
             DownloadWarningButton(warning = warning, onOpen = onOpenDownloads)
         },
-        debugActions = { DebugActions() }
+        debugActions = if (HAS_DEBUG_ACTIONS) ({ DebugActions() }) else null
     )
 }
 

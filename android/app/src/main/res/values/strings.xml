@@ -3,8 +3,6 @@
     <string name="app_name">ekko</string>
     <string name="main_play">spill av</string>
     <string name="main_pause">pause</string>
-    <string name="main_seek_back">−30 s</string>
-    <string name="main_seek_forward">+30 s</string>
     <string name="main_rewound_seconds">Spolte tilbake %1$d s</string>
     <string name="main_rewound_minutes">Spolte tilbake %1$d min</string>
     <string name="main_rewind_undo">Angre</string>
@@ -31,10 +29,18 @@
     <string name="backup_now">Prøv nå</string>
     <string name="backup_running">Kopierer …</string>
     <string name="backup_waiting">Venter på nettverk eller et nytt forsøk.</string>
-    <string name="main_episode_meta">#%1$d · %2$s</string>
     <string name="main_history_none">Ikke hørt før</string>
     <string name="main_history">Hørt %1$d× · sist i %2$s</string>
     <string name="main_history_undated">Hørt %1$d×</string>
+    <string name="main_more">Les mer</string>
+    <string name="main_less">Vis mindre</string>
+    <string name="main_heard_count">%1$d×</string>
+    <plurals name="main_heard_times">
+        <item quantity="one">Hørt %d gang</item>
+        <item quantity="other">Hørt %d ganger</item>
+    </plurals>
+    <string name="main_position">Posisjon i episoden</string>
+    <string name="main_position_value">%1$s av %2$s</string>
     <string name="era_rr">RR</string>
     <string name="era_papaya">Papaya</string>
     <string name="playback_skip_back">30 sekunder tilbake</string>
@@ -90,11 +96,14 @@
     <string name="sleep_off">Av</string>
     <string name="sleep_minutes">%1$d min</string>
     <string name="sleep_custom">Egen tid</string>
-    <string name="sleep_custom_set">Egen tid · %1$d min</string>
     <string name="sleep_unit">min</string>
     <string name="sleep_start">Start</string>
     <string name="sleep_this_episode">Slutt av episoden</string>
     <string name="sleep_this_short">Slutt av ep.</string>
+    <string name="sleep_done">Ferdig</string>
+    <string name="sleep_custom_hint">velg minutter</string>
+    <string name="sleep_time_left">ca. %1$d min</string>
+    <string name="sleep_on">Søvntimer på, %1$s</string>
     <string name="sleep_note">Med timer på spilles neste episode automatisk til tiden er ute. Lyden tones ned de siste 30 sekundene.</string>
     <string name="history_title">Hvor er du?</string>
     <string name="history_intro">Velg hvor Kronologisk skal starte, og fra hvilken dato du ikke har hørt episodene.</string>

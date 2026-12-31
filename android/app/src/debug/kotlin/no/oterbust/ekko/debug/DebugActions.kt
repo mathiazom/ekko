@@ -64,3 +64,6 @@ private fun MediaController.seekNearEnd() {
     if (duration == C.TIME_UNSET) return
     seekTo(maxOf(0, duration - beforeEnd.inWholeMilliseconds))
 }
+
+/** Whether [DebugActions] has anything to show. */
+const val HAS_DEBUG_ACTIONS = true
