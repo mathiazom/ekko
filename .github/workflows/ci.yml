@@ -18,8 +18,8 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug
-        working-directory: android
+      - uses: extractions/setup-just@v4
+      - run: just check-android assembleDebug
   server:
     runs-on: ubuntu-latest
     steps:
@@ -27,8 +27,5 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
-      - name: Check formatting
-        run: test -z "$(gofmt -l .)"
-        working-directory: server
-      - run: go vet ./... && go test ./...
-        working-directory: server
+      - uses: extractions/setup-just@v4
+      - run: just check-server

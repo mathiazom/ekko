@@ -149,7 +149,9 @@ they need. Builds in the box are slower than on the host.
 ### The emulator bridge
 A host script watches `.devbridge/` (gitignored). Claude writes a request file (install the
 APK, press a key, screenshot, filtered logcat, ...); the script does it with `adb` on the host
-and writes the result back.
+and writes the result back. It also keeps the local server's port forwarded to the emulator
+(`adb reverse`), which a restarted emulator loses, so the app uses `localhost`: `10.0.2.2`, which
+needs no forward, has failed to reach the server on the development machine (cause unknown).
 - **Why:** the sandbox can't reach host services, and adb can't use the sandbox's proxy.
   Files cross the boundary without opening the network.
 - **How:** `scripts/devbridge/host-bridge.sh` runs on the host and understands a fixed set of
@@ -195,6 +197,15 @@ advance by itself.
 - **Revisit if:** the box gets Robolectric's offline mode with pre-fetched jars.
 
 ## Tooling
+
+### Developer commands are `just` recipes
+The `justfile` lists what a developer runs; anything longer than a line or two is a script in
+`scripts/`. The pre-push hook and CI run the checks through the same recipes.
+- **Why:** one place to look, and one definition of the checks.
+- **Rejected:** Make — made for building files, clumsy for listing and arguments. mise — also
+  manages tool versions, which we don't need. A CLI of our own — code to maintain.
+- **Assumes:** what the Mac runs from the repo (`justfile`, `scripts/`, the hook) can be edited
+  in the box, so changes there are read before they are run.
 
 - Formatting and linting run automatically: after Claude's edits, in a pre-push hook, and in
   CI. Setup-and-forget; style never appears in reviews.

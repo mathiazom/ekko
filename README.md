@@ -17,3 +17,13 @@ A learning project, built with Claude Code under the working agreement in `CLAUD
   works and why, by area
 - `docs/design/` — prototype (without host photos) and logos
 - `.claude/skills/` — the working rituals (`/slice-start`, `/diff`, `/slice-end`, …)
+
+## Developing
+
+Commands are collected in the `justfile`; `just` lists them. On a new computer:
+
+1. `brew install just`
+2. Put the feed addresses in `~/.config/ekko/dev.env` (`just server` says how).
+3. Set `ekko.serverAddress=http://localhost:8090` in `android/local.properties`.
+4. `git config core.hooksPath .githooks`
+5. `just reset-server`, then `just dev`.

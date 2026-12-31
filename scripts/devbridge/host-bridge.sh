@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the developer's computer (not in the Foldyard box). Watches .devbridge/requests/
-# and runs a fixed set of adb actions for the sandbox. See
+# and runs a fixed set of adb actions for the sandbox. Also keeps the server port
+# forwarded. See
 # docs/architecture.md#the-emulator-bridge
 #
 #   scripts/devbridge/host-bridge.sh        # leave running in a terminal
@@ -16,6 +17,7 @@ set -u
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 bridge="$root/.devbridge"
 package=no.oterbust.ekko
+server_port=8090
 mkdir -p "$bridge/requests" "$bridge/results"
 
 command -v adb >/dev/null || { echo "adb not found on PATH" >&2; exit 1; }
@@ -25,6 +27,15 @@ serial="$(adb get-serialno 2>&1)"
 [[ "$serial" == emulator-* ]] || {
   echo "adb target is '$serial', not an emulator. Start one, or set ANDROID_SERIAL to it." >&2
   exit 1
+}
+
+# The forward is lost when the emulator restarts, so it is checked on every round. The serial is
+# checked again too, so that it is never set up on a real phone.
+forward_server_port() {
+  [[ "$(adb get-serialno 2>/dev/null)" == emulator-* ]] || return 0
+  adb reverse --list 2>/dev/null | grep -q "tcp:$server_port " && return 0
+  adb reverse "tcp:$server_port" "tcp:$server_port" >/dev/null 2>&1 &&
+    echo "devbridge: forwarded port $server_port to this computer"
 }
 
 run_request() {
@@ -141,6 +152,7 @@ run_request() {
 
 echo "devbridge: watching $bridge/requests (ctrl-c to stop)"
 while true; do
+  forward_server_port
   for req in "$bridge"/requests/*.req; do
     [ -e "$req" ] || continue
     id="$(basename "$req" .req)"

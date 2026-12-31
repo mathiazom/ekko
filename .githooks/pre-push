@@ -32,7 +32,5 @@ fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
-(cd "$root/server" && test -z "$(gofmt -l .)" && go vet ./... && go test ./...)
-
-cd "$root/android"
-./gradlew spotlessCheck lintDebug testDebugUnitTest
+cd "$root"
+just check
