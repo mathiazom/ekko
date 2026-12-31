@@ -9,6 +9,7 @@ import no.oterbust.ekko.data.backup.Snapshot
 import no.oterbust.ekko.data.backup.decodeSnapshot
 import no.oterbust.ekko.data.backup.isEmpty
 import no.oterbust.ekko.data.network.ekkoJson
+import no.oterbust.ekko.model.Lane
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -193,6 +194,19 @@ class BackupRepositoryTest {
         val url = test.takeRequest().url
         assertEquals("-created", url.queryParameter("sort"))
         assertEquals("1", url.queryParameter("perPage"))
+    }
+
+    // How a wrong marker is fixed: docs/server.md#backup
+    @Test
+    fun `a snapshot with the marker removed restores everything else`() = runBlocking {
+        val withoutMarker = snapshotV1().let { snapshot ->
+            snapshot.copy(lanes = snapshot.lanes.filter { it.lane != Lane.CHRONOLOGICAL })
+        }
+        test.answerWithSnapshot(ekkoJson.encodeToString(withoutMarker))
+
+        test.backups.restore(test.api)
+
+        assertEquals(withoutMarker.data(), test.backups.export().data())
     }
 
     @Test

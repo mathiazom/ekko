@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -135,6 +136,13 @@ class MainViewModel @Inject constructor(
         viewModelScope,
         SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
         BackupNowState.IDLE
+    )
+
+    /** Signing in again is offered, not forced: what is on the phone plays without it. */
+    val signedOut: StateFlow<Boolean> = auth.signedIn.map { !it }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
+        false
     )
 
     val rewind: StateFlow<Rewind?> = rewindNotice.rewind

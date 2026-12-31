@@ -1,6 +1,7 @@
 package no.oterbust.ekko.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,6 +18,8 @@ import no.oterbust.ekko.ui.episodes.EpisodeListScreen
 import no.oterbust.ekko.ui.episodes.EpisodeListViewModel
 import no.oterbust.ekko.ui.main.MainRoute
 import no.oterbust.ekko.ui.main.MainViewModel
+import no.oterbust.ekko.ui.setup.SignInScreen
+import no.oterbust.ekko.ui.setup.SignInViewModel
 
 // Serializable, so that the back stack survives the process being killed.
 @Serializable
@@ -28,16 +31,15 @@ private data object EpisodeListKey : NavKey
 @Serializable
 private data object DownloadsKey : NavKey
 
+@Serializable
+private data object SignInKey : NavKey
+
 /** The screens and the back stack between them. */
 @Composable
-fun EkkoNavigation(
-    mainViewModel: MainViewModel,
-    onSetUpHistory: () -> Unit,
-    onConnect: () -> Unit
-) {
+fun EkkoNavigation(mainViewModel: MainViewModel) {
     val backStack = rememberNavBackStack(MainKey)
 
-    // Not twice, if tapped again while the screen slides in.
+    // Not twice, if tapped again before the screen has changed.
     fun open(key: NavKey) {
         if (key !in backStack) backStack.add(key)
     }
@@ -53,8 +55,7 @@ fun EkkoNavigation(
             entry<MainKey> {
                 MainRoute(
                     viewModel = mainViewModel,
-                    onSetUpHistory = onSetUpHistory,
-                    onConnect = onConnect,
+                    onSignIn = { open(SignInKey) },
                     onOpenList = { open(EpisodeListKey) },
                     onOpenDownloads = { open(DownloadsKey) }
                 )
@@ -72,6 +73,19 @@ fun EkkoNavigation(
                             mainViewModel.playFromList(episodeId)
                         }
                     }
+                )
+            }
+            entry<SignInKey> {
+                val viewModel: SignInViewModel = hiltViewModel()
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                // Fetching is left to MainViewModel: this one is cleared as the screen closes.
+                LaunchedEffect(state.signedIn) {
+                    if (state.signedIn && backStack.remove(SignInKey)) mainViewModel.retryLoading()
+                }
+                SignInScreen(
+                    state = state,
+                    onSignIn = viewModel::signIn,
+                    onClose = { backStack.remove(SignInKey) }
                 )
             }
             entry<DownloadsKey> {

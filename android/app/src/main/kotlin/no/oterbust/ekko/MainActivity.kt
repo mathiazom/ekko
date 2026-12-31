@@ -1,59 +1,65 @@
 package no.oterbust.ekko
 
-import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import no.oterbust.ekko.model.SetupStep
 import no.oterbust.ekko.ui.EkkoNavigation
 import no.oterbust.ekko.ui.main.MainViewModel
-import no.oterbust.ekko.ui.setup.ConnectDialog
-import no.oterbust.ekko.ui.setup.ConnectViewModel
-import no.oterbust.ekko.ui.setup.SeedHistoryDialog
-import no.oterbust.ekko.ui.setup.SeedHistoryViewModel
+import no.oterbust.ekko.ui.setup.HistoryScreen
+import no.oterbust.ekko.ui.setup.HistoryViewModel
+import no.oterbust.ekko.ui.setup.SetupViewModel
+import no.oterbust.ekko.ui.setup.SignInScreen
+import no.oterbust.ekko.ui.setup.SignInViewModel
 import no.oterbust.ekko.ui.theme.EkkoTheme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    private val viewModel: MainViewModel by viewModels()
+    private val setupViewModel: SetupViewModel by viewModels()
 
-    private val seedViewModel: SeedHistoryViewModel by viewModels()
+    // The ones below are created when first used. The main one connects to the playback service,
+    // which starts downloading, so it must not exist before the marker is chosen.
+    private val mainViewModel: MainViewModel by viewModels()
 
-    private val connectViewModel: ConnectViewModel by viewModels()
+    private val signInViewModel: SignInViewModel by viewModels()
 
-    private val requestNotificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private val historyViewModel: HistoryViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splashScreen.setKeepOnScreenCondition { setupViewModel.step.value == SetupStep.LOADING }
         enableEdgeToEdge()
-        if (savedInstanceState == null) {
-            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
         setContent {
             EkkoTheme {
-                EkkoNavigation(
-                    mainViewModel = viewModel,
-                    onSetUpHistory = seedViewModel::open,
-                    onConnect = connectViewModel::open
-                )
-                val connectDialog by connectViewModel.state.collectAsStateWithLifecycle()
-                ConnectDialog(
-                    state = connectDialog,
-                    onConnect = connectViewModel::connect,
-                    onDismiss = connectViewModel::dismiss
-                )
-                val seedDialog by seedViewModel.state.collectAsStateWithLifecycle()
-                SeedHistoryDialog(
-                    state = seedDialog,
-                    onConfirm = seedViewModel::confirm,
-                    onDismiss = seedViewModel::dismiss
-                )
+                val step by setupViewModel.step.collectAsStateWithLifecycle()
+                when (step) {
+                    SetupStep.LOADING -> Unit
+
+                    SetupStep.SIGN_IN -> {
+                        val state by signInViewModel.state.collectAsStateWithLifecycle()
+                        SignInScreen(state = state, onSignIn = signInViewModel::signIn)
+                    }
+
+                    SetupStep.HISTORY -> {
+                        val state by historyViewModel.state.collectAsStateWithLifecycle()
+                        HistoryScreen(
+                            state = state,
+                            onMarkerDate = historyViewModel::setMarkerDate,
+                            onFirstUnheardDate = historyViewModel::setFirstUnheardDate,
+                            onConfirm = historyViewModel::confirm,
+                            onRetry = historyViewModel::load
+                        )
+                    }
+
+                    SetupStep.DONE -> EkkoNavigation(mainViewModel)
+                }
             }
         }
     }

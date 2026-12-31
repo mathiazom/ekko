@@ -612,6 +612,33 @@ class LaneRepositoryTest {
 
     // --- Extras ---
 
+    private suspend fun markerChosen() = repository.markerChosen.first()
+
+    @Test
+    fun `no marker is chosen in an empty app`() = runBlocking {
+        store(1, 2, 3)
+
+        assertFalse(markerChosen())
+    }
+
+    @Test
+    fun `seeding chooses the marker`() = runBlocking {
+        store(1, 2, 3)
+
+        seed(marker = 2, firstUnheard = 3)
+
+        assertTrue(markerChosen())
+    }
+
+    @Test
+    fun `using another lane does not choose a marker`() = runBlocking {
+        store(1, 2, 3)
+
+        switchTo(Lane.UNHEARD)
+
+        assertFalse(markerChosen())
+    }
+
     private fun episodeIds(vararg numbers: Int) = numbers.map { "rr:e$it" }
 
     private suspend fun addExtras(count: Int) {

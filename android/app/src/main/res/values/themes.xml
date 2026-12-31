@@ -2,4 +2,10 @@
 <resources>
     <!-- Only the window theme; all visuals come from Compose. -->
     <style name="Theme.Ekko" parent="android:Theme.Material.NoActionBar" />
+
+    <!-- Shown by the system while the app starts, then replaced by the theme above. -->
+    <style name="Theme.Ekko.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.Ekko</item>
+    </style>
 </resources>

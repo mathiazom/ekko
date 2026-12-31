@@ -1,7 +1,6 @@
 package no.oterbust.ekko.ui.main
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,18 +31,13 @@ import no.oterbust.ekko.playback.nameRes
 
 /** The active lane with a label, and the other two as buttons (docs/ux.md). */
 @Composable
-fun LaneControl(
-    queue: LaneQueue,
-    onSwitch: (Lane) -> Unit,
-    onSetUpHistory: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun LaneControl(queue: LaneQueue, onSwitch: (Lane) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ActiveLane(queue, onReroll = { onSwitch(Lane.DETOUR) }, onSetUpHistory)
+        ActiveLane(queue, onReroll = { onSwitch(Lane.DETOUR) })
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Lane.entries.filter { it != queue.lane }.forEach { lane ->
                 LaneButton(lane, queue, onClick = { onSwitch(lane) })
@@ -53,19 +47,8 @@ fun LaneControl(
 }
 
 @Composable
-private fun ActiveLane(queue: LaneQueue, onReroll: () -> Unit, onSetUpHistory: () -> Unit) {
-    // A hidden way in to the temporary setup dialog (ui/setup/SeedHistoryDialog.kt).
-    val setUp = if (queue.lane == Lane.CHRONOLOGICAL) {
-        Modifier.combinedClickable(
-            onClick = {},
-            onLongClickLabel = stringResource(R.string.seed_title),
-            onLongClick = onSetUpHistory
-        )
-    } else {
-        Modifier
-    }
+private fun ActiveLane(queue: LaneQueue, onReroll: () -> Unit) {
     Row(
-        modifier = setUp,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

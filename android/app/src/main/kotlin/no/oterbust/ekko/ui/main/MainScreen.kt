@@ -56,10 +56,10 @@ fun MainScreen(
     rewind: Rewind?,
     onUndoRewind: () -> Unit,
     onSwitchLane: (Lane) -> Unit,
-    onSetUpHistory: () -> Unit,
-    onConnect: () -> Unit,
+    onSignIn: () -> Unit,
     onRetryLoading: () -> Unit,
     onOpenList: () -> Unit,
+    signInHint: @Composable () -> Unit = {},
     backupHint: @Composable () -> Unit = {},
     downloadWarning: @Composable () -> Unit = {},
     debugActions: @Composable () -> Unit = {}
@@ -71,16 +71,12 @@ fun MainScreen(
             modifier = Modifier.padding(16.dp)
         ) {
             if (state.queue != null) {
-                LaneControl(
-                    state.queue,
-                    onSwitch = onSwitchLane,
-                    onSetUpHistory = onSetUpHistory
-                )
+                LaneControl(state.queue, onSwitch = onSwitchLane)
                 EpisodeHeader(state.queue.current, state.history)
             } else {
                 NoEpisode(
                     loadFailed = state.loadFailed,
-                    onConnect = onConnect,
+                    onSignIn = onSignIn,
                     onRetry = onRetryLoading
                 )
             }
@@ -105,6 +101,7 @@ fun MainScreen(
             modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                signInHint()
                 backupHint()
                 downloadWarning()
                 FilledTonalIconButton(onClick = onOpenList) {
@@ -165,7 +162,7 @@ private fun HistoryLine(history: ListenHistory) {
 }
 
 @Composable
-private fun NoEpisode(loadFailed: Boolean, onConnect: () -> Unit, onRetry: () -> Unit) {
+private fun NoEpisode(loadFailed: Boolean, onSignIn: () -> Unit, onRetry: () -> Unit) {
     if (loadFailed) {
         Text(
             text = stringResource(R.string.main_load_failed),
@@ -173,7 +170,7 @@ private fun NoEpisode(loadFailed: Boolean, onConnect: () -> Unit, onRetry: () ->
         )
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Button(onClick = onRetry) { Text(stringResource(R.string.main_retry)) }
-            TextButton(onClick = onConnect) { Text(stringResource(R.string.main_connect)) }
+            TextButton(onClick = onSignIn) { Text(stringResource(R.string.main_sign_in)) }
         }
     } else {
         Text(

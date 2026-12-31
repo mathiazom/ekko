@@ -9,6 +9,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import no.oterbust.ekko.data.db.EkkoDatabase
 import no.oterbust.ekko.data.db.EpisodeDao
 import no.oterbust.ekko.data.db.ExtraDownloadDao
@@ -63,6 +64,11 @@ class LaneRepository @Inject constructor(
         combine(episodes.observeTimeline(), lanes.observeAll(), ::queueFor)
             // Room emits on any write to a table it reads, also when the queue is the same.
             .distinctUntilChanged()
+
+    /** Whether the chronological lane has been put somewhere, which ends the first launch. */
+    val markerChosen: Flow<Boolean> = lanes.observeAll()
+        .map { laneEntities -> laneEntities.any { it.lane == Lane.CHRONOLOGICAL } }
+        .distinctUntilChanged()
 
     /** The episodes to have downloaded, in the order to fetch them (model/DownloadRules.kt). */
     val wantedEpisodes: Flow<List<Episode>> =
