@@ -39,7 +39,7 @@ forward_server_port() {
 }
 
 run_request() {
-  local verb="$1" arg="$2" out="$3" code rotation sub re x y size w h limit
+  local verb="$1" arg="$2" out="$3" code rotation sub re x y size w h limit from to
   case "$verb" in
     install)
       # Only an APK inside this repo, by a plain relative path.
@@ -129,6 +129,26 @@ run_request() {
         return 2
       fi
       adb shell input tap "$x" "$y" >"$out/out.txt" 2>&1
+      ;;
+    scroll)
+      # A slow swipe over a fixed part of the screen, so that it scrolls without flinging far.
+      # Right of the middle, where the list is when there are two panes.
+      case "$arg" in
+        up | down) ;;
+        *) echo "unknown direction: $arg" >"$out/out.txt"; return 2 ;;
+      esac
+      # The size as the screen is turned now; `wm size` does not follow rotation.
+      size="$(adb shell dumpsys window displays 2>/dev/null | grep -o 'cur=[0-9]*x[0-9]*' | head -1)"
+      size="${size#cur=}"
+      [ -n "$size" ] || { echo "could not read the screen size" >"$out/out.txt"; return 2; }
+      w="${size%x*}"
+      h="${size#*x}"
+      x=$((w * 3 / 4))
+      from=$((h * 7 / 10))
+      to=$((h * 3 / 10))
+      # Moving down the page is dragging the finger up.
+      [ "$arg" = up ] && { y=$from; from=$to; to=$y; }
+      adb shell input swipe "$x" "$from" "$x" "$to" 500 >"$out/out.txt" 2>&1
       ;;
     text)
       # Types into the focused field. `adb shell` runs its arguments through a shell on the

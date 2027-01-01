@@ -169,7 +169,7 @@ needs no forward, has failed to reach the server on the development machine (cau
 - **How:** `scripts/devbridge/host-bridge.sh` runs on the host and understands a fixed set of
   verbs; `scripts/devbridge/ask.sh` is the sandbox side. The verbs are install (an APK from
   inside the repo), uninstall, launch, screenshot, logcat, ui-tree, `key` (a fixed list of
-  names), `rotate`, `shade`, `tap` (digits, inside the screen), `text` (a short list of characters that
+  names), `rotate`, `shade`, `tap` (digits, inside the screen), `scroll` (up or down), `text` (a short list of characters that
   mean nothing to the device's shell) and `media-state` (read-only
   `dumpsys media_session`). The sandbox is the untrusted side, so arguments are validated
   and never reach a shell.
