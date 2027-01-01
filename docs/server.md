@@ -97,10 +97,11 @@ specials get their short extra from the title. The tests list the real-world cas
 - **Revisit if:** Papaya starts publishing clean titles, or RR changes again.
 
 ### Compilation episodes are flagged, not dropped
-Papaya's weekly "best of" episodes are marked `compilation: true` in the catalog, and have
-no `extra`. The app stores them, but every query that picks an episode to play skips them. An
-episode is a compilation if its title says "best of", or if it has no date in the title and was
-published on a Friday (the regular episodes come out Monday to Wednesday).
+The weekly recaps, Papaya's "best of" and RR's "det beste fra", are marked
+`compilation: true` in the catalog, and have no `extra`. The app stores them, but every query that
+picks an episode to play skips them. An episode is a compilation if its title says either phrase,
+or if it has no date in the title and was published on a Friday (the regular episodes come out
+Monday to Wednesday).
 - **Why:** if you have heard the originals, the recap adds nothing. A flag keeps the episode
   for positions and listen events and lets the rule change without losing data.
 - **Rejected:** dropping them on the server — irreversible, and the running number would skip.

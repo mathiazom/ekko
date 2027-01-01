@@ -110,6 +110,8 @@ func TestIsCompilation(t *testing.T) {
 		{"undated title published on a Friday", "Hatt og frakk, men ingen jeger", "Fri, 11 Dec 2026 12:00:00 GMT", true},
 		{"labeled best of", "12.08.26 - Best of Papaya", "Wed, 12 Aug 2026 12:00:00 GMT", true},
 		{"best of in any case", "10.06.25 - Best Of Papaya", "Tue, 10 Jun 2025 12:00:00 GMT", true},
+		{"RR recap", "04.12.2015 Radioresepsjonen - det beste fra uke 49", "Fri, 04 Dec 2015 13:00:00 GMT", true},
+		{"RR recap with the show name last", "04.12.2015  Det beste fra Radioresepsjonen uke 49.", "Fri, 04 Dec 2015 13:00:00 GMT", true},
 		{"best of on a Friday", "13.03.26 - Best of Papaya", "Fri, 13 Mar 2026 12:00:00 GMT", true},
 		{"ordinary episode", "22.12.26 - Papaya ", "Tue, 22 Dec 2026 13:00:00 GMT", false},
 		{"dated episode published on a Friday", "18.12.26 - Papaya", "Fri, 18 Dec 2026 13:00:00 GMT", false},

@@ -41,7 +41,7 @@ class CatalogContractTest {
 
         assertFalse(episodes[0].compilation)
         assertEquals(
-            listOf("papaya:9003", "papaya:9002"),
+            listOf("rr:r-2015-12-04", "papaya:9003", "papaya:9002"),
             episodes.filter { it.compilation }.map { it.id }
         )
     }

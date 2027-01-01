@@ -100,10 +100,15 @@ func removeDate(title string) string {
 	return title[:match[start]] + " " + title[match[start+1]:]
 }
 
+// recapPhrases are what the feeds call a recap in its title: Papaya the first, RR the second.
+var recapPhrases = []string{"best of", "det beste fra"}
+
 // isCompilation reports whether the episode is a recap of episodes that already came out, which
 // the app hides. See docs/server.md#compilation-episodes-are-flagged-not-dropped.
 func isCompilation(title string, published time.Time) bool {
-	if strings.Contains(strings.ToLower(title), "best of") {
+	lowerTitle := strings.ToLower(title)
+	isNamedInTitle := func(phrase string) bool { return strings.Contains(lowerTitle, phrase) }
+	if slices.ContainsFunc(recapPhrases, isNamedInTitle) {
 		return true
 	}
 	_, hasDate := titleDate(title)

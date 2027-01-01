@@ -33,7 +33,7 @@
       "era": "rr",
       "number": 4,
       "airDate": "2015-12-04",
-      "extra": "Det beste fra Radioresepsjonen uke 49",
+      "compilation": true,
       "description": "Det beste fra uka.",
       "audioUrl": "https://audio.example.test/rr/r-2015-12-04.mp3?token=not-a-real-secret",
       "durationSeconds": 3600
