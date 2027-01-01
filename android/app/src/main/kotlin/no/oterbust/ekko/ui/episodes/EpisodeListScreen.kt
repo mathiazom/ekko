@@ -226,7 +226,8 @@ private fun Filters(unheardOnly: Boolean, unheardCount: Int, onFilter: (Boolean)
                 Icon(
                     painterResource(Lane.UNHEARD.icon()),
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp)
+                    // Material gives a leading icon 8 dp less than the label gets at the other end.
+                    modifier = Modifier.padding(start = 8.dp).size(14.dp)
                 )
             },
             shape = CircleShape,
