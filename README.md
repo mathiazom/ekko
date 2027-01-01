@@ -26,4 +26,5 @@ Commands are collected in the `justfile`; `just` lists them. On a new computer:
 2. Put the feed addresses in `~/.config/ekko/dev.env` (`just server` says how).
 3. Set `ekko.serverAddress=http://localhost:8090` in `android/local.properties`.
 4. `git config core.hooksPath .githooks`
-5. `just reset-server`, then `just dev`.
+5. Optionally put a few photos (JPEG, PNG or WebP) in `~/.config/ekko/photos`.
+6. `just reset-server`, then `just dev`.

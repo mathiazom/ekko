@@ -46,5 +46,20 @@ post "http://$address/api/collections/users/records" -H "Authorization: $token" 
   -d "{\"username\":\"$user_name\",\"password\":\"$password\",\"passwordConfirm\":\"$password\"}" \
   >/dev/null
 
+# The photos are private, so they are uploaded from a folder outside the repo.
+photo_dir="${EKKO_DEV_PHOTOS:-$HOME/.config/ekko/photos}"
+shopt -s nullglob nocaseglob
+seeded=0
+for photo in "$photo_dir"/*.{jpg,jpeg,png,webp}; do
+  # The inner quotes keep curl from reading a ; or , in the name as its own syntax.
+  if curl -fsS --noproxy '*' -H "Authorization: $token" -F "file=@\"$photo\"" \
+    "http://$address/api/collections/photos/records" >/dev/null; then
+    seeded=$((seeded + 1))
+  else
+    echo "Not uploaded (is it an image under 5 MB?): $photo" >&2
+  fi
+done
+echo "Photos seeded:   $seeded from $photo_dir"
+
 echo "App login:       $user_name / $password"
 echo "Dashboard login: $admin_email / $password  (http://127.0.0.1:8090/_/)"
