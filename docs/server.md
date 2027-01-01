@@ -59,6 +59,14 @@ outside is up to the reverse proxy; blocking it is worth it on a public hostname
 rules are spelled out in the tests (`server/internal/api`,
 `AuthRepositoryTest`).
 
+### The token is checked before the record API is used
+Backup and photos call `auth-refresh` first, and do nothing if that signed the app out.
+- **Why:** PocketBase's record API treats a token it no longer takes as no token. A list then
+  answers 200 with nothing, which would empty the stored photos, and a create answers 400. Only
+  `auth-refresh` answers 401.
+- **Rejected:** ignoring an empty list — the last photo could then never be removed, and the
+  backup would still not notice.
+
 ### Username, not e-mail
 `users` identifies by a `username` field; e-mail is optional and login alerts are off.
 - **Why:** there is no mail server, so an address would do nothing. A forgotten password is reset

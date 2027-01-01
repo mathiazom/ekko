@@ -37,12 +37,15 @@ class PhotoRepository @Inject constructor(
         }
 
     /**
-     * Fetches the list of photos, stores it and fetches the files ahead. A failure leaves the
-     * stored photos untouched, and a refused token also signs out.
+     * Fetches the list of photos, stores it and fetches the files ahead. Does nothing when signed
+     * out. A failure leaves the stored photos untouched, and a refused token also signs out.
      */
     suspend fun refresh(): Result<Unit> = try {
         val address = settings.address.first()
-        val api = apiFactory.photos(address, auth.token(address))
+        // A stale token would get an empty list, not a 401 (docs/server.md#auth).
+        auth.refresh()
+        val token = auth.token(address) ?: return Result.success(Unit)
+        val api = apiFactory.photos(address, token)
         val photos = api.photos().items.map { it.toEntity() }
         dao.replaceAll(photos)
         prefetcher.prefetch(photos.map { fileAddress(address, it.path) })

@@ -54,8 +54,28 @@ class FakeSnapshots : Dispatcher() {
     /** Answers every request with this instead, when set. */
     var errorCode: Int? = null
 
+    /**
+     * As after a password change. PocketBase's record API then treats the request as a guest's,
+     * and only auth-refresh answers 401.
+     */
+    var tokenIsStale = false
+
     override fun dispatch(request: RecordedRequest): MockResponse {
         errorCode?.let { return jsonResponse(it, "{}") }
+        if (request.url.encodedPath.endsWith("auth-refresh")) {
+            return if (tokenIsStale) {
+                jsonResponse(401, "{}")
+            } else {
+                jsonResponse(200, """{"token":"token"}""")
+            }
+        }
+        if (tokenIsStale) {
+            return if (request.method == "POST") {
+                jsonResponse(400, "{}")
+            } else {
+                jsonResponse(200, """{"items":[]}""")
+            }
+        }
         if (request.method == "POST") {
             val id = "snapshot-${++uploads}"
             ids += id

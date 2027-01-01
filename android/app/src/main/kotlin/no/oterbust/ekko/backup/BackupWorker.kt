@@ -23,6 +23,9 @@ class BackupWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, parameters) {
     // A retry comes soon, with backoff. A failure waits for the next time one is asked for.
     override suspend fun doWork(): Result = try {
+        // The upload would not get a 401 for a stale token (docs/server.md#auth). This signs out,
+        // and then there is nothing to back up to.
+        auth.refresh()
         backups.backUp()
         Result.success()
     } catch (e: CancellationException) {

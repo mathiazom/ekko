@@ -105,12 +105,19 @@ class PhotoRepositoryTest {
         return """{"page":1,"perPage":500,"totalItems":-1,"totalPages":-1,"items":[$items]}"""
     }
 
-    private fun serve(body: String) = server.enqueue(
+    private fun answer(body: String, code: Int = 200) = server.enqueue(
         MockResponse.Builder()
+            .code(code)
             .addHeader("Content-Type", "application/json")
             .body(body)
             .build()
     )
+
+    /** The answers to one refresh: the token is still good, and then the list. */
+    private fun serve(body: String) {
+        answer("""{"token":"token"}""")
+        answer(body)
+    }
 
     private val address get() = server.url("/").toString()
 
@@ -148,7 +155,8 @@ class PhotoRepositoryTest {
         repository.refresh()
 
         // Checked first: takeRequest waits for a request that may never come.
-        assertEquals(1, server.requestCount)
+        assertEquals(2, server.requestCount)
+        assertEquals("/api/collections/users/auth-refresh", server.takeRequest().url.encodedPath)
         val request = server.takeRequest()
         assertEquals("/api/collections/photos/records", request.url.encodedPath)
         assertEquals("500", request.url.queryParameter("perPage"))
@@ -207,20 +215,39 @@ class PhotoRepositoryTest {
         signedIn()
         serve(records("a" to "one.jpg"))
         repository.refresh()
-        server.enqueue(MockResponse.Builder().code(500).build())
+        answer("""{"token":"token"}""")
+        answer("{}", code = 500)
 
         assertTrue(repository.refresh().isFailure)
 
         assertEquals(fileAddress("a", "one.jpg"), artwork())
     }
 
+    // PocketBase would answer the list with 200 and nothing, which looks like no photos.
     @Test
-    fun `a refresh refused with 401 signs out`() = runBlocking {
+    fun `a token the server no longer takes keeps the photos and signs out`() = runBlocking {
         signedIn()
-        server.enqueue(MockResponse.Builder().code(401).build())
+        serve(records("a" to "one.jpg"))
+        repository.refresh()
+        answer("{}", code = 401)
 
-        assertTrue(repository.refresh().isFailure)
+        repository.refresh()
 
         assertNull(sessions.session.first())
+        assertEquals(3, server.requestCount)
+        assertEquals(fileAddress("a", "one.jpg"), artwork())
+    }
+
+    @Test
+    fun `signed out, the photos are kept and nothing is asked`() = runBlocking {
+        signedIn()
+        serve(records("a" to "one.jpg"))
+        repository.refresh()
+        sessions.clear()
+
+        repository.refresh()
+
+        assertEquals(2, server.requestCount)
+        assertEquals(fileAddress("a", "one.jpg"), artwork())
     }
 }

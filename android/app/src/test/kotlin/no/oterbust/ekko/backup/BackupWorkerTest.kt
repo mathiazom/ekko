@@ -79,7 +79,7 @@ class BackupWorkerTest {
     @Test
     fun `a server error is tried again`() = runBlocking {
         signedInWithAListen()
-        test.answer(503)
+        test.serveSnapshots().errorCode = 503
 
         assertEquals(Result.retry(), run())
     }
@@ -94,18 +94,22 @@ class BackupWorkerTest {
     }
 
     @Test
-    fun `a rejected token signs out`() = runBlocking {
+    fun `a token the server no longer takes signs out before anything is sent`() = runBlocking {
         signedInWithAListen()
-        test.answer(401)
+        val server = test.serveSnapshots()
+        server.tokenIsStale = true
 
-        assertEquals(Result.failure(), run())
+        // Nothing failed that the login can't fix, and the sheet offers that.
+        assertEquals(Result.success(), run())
         assertNull(session())
+        assertEquals(1, test.server.requestCount)
+        assertNull(test.store.lastSucceededAt.first())
     }
 
     @Test
     fun `a refused upload is not retried and keeps the login`() = runBlocking {
         signedInWithAListen()
-        test.answer(400)
+        test.serveSnapshots().errorCode = 400
 
         assertEquals(Result.failure(), run())
         assertNotNull(session())
