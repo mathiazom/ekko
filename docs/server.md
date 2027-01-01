@@ -112,11 +112,12 @@ Monday to Wednesday).
 ## Backup
 
 ### The app uploads snapshots; nothing is synced
-The app uploads its listens, positions, lanes and listening sessions as one JSON snapshot when
-they have changed, at most daily. The server stores it in the `snapshots` collection, without
-looking inside, and keeps the newest 30. An app with no listening data restores the newest one as
-part of signing in. The user can add and read snapshots; only the dashboard can change or remove
-them.
+The app uploads its listens, positions, lanes and listening sessions as one JSON snapshot, daily
+or when asked to. It skips the upload only if nothing has changed and the server's newest record
+is still the one this phone uploaded, so a success means the server has the data. The server stores
+the snapshot in the `snapshots` collection, without looking inside, and keeps the newest 30. An app
+with no listening data restores the newest one as part of signing in. The user can add and read
+snapshots; only the dashboard can change or remove them.
 - **Why:** there is one phone, so the server only has to give the data back if that phone is lost
   or reinstalled. Restoring during sign-in, not in the background, means an app that is signed in
   has checked for a backup, so an empty one is never backed up in the real one's place.
@@ -125,6 +126,14 @@ them.
   on the system's schedule.
 - **Assumes:** one phone writes.
 - **Revisit if:** a second device is wanted.
+
+### The daily run and the button share one unique work
+The periodic work only asks for a run, keeping one that is not over; the button replaces it. So one
+`WorkInfo` says whether a backup is running, waiting, to be retried or given up on.
+- **Why:** a periodic work that fails goes back to waiting for its next period, and one that is
+  retrying goes on after the button has succeeded.
+- **Rejected:** watching both and storing the last failure ourselves — a second truth beside
+  WorkManager's.
 
 ### Fixing a wrong marker
 The app asks for the marker only at first launch, so it is changed through a backup:

@@ -2,6 +2,7 @@ package no.oterbust.ekko.ui.setup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import no.oterbust.ekko.backup.backUpNow
 import no.oterbust.ekko.data.AuthRepository
 import no.oterbust.ekko.data.SignInResult
 import no.oterbust.ekko.data.settings.ServerSettings
@@ -29,6 +31,7 @@ private data class Attempt(val busy: Boolean = false, val failure: SignInResult?
 @HiltViewModel
 class SignInViewModel @Inject constructor(
     private val auth: AuthRepository,
+    private val workManager: WorkManager,
     settings: ServerSettings
 ) : ViewModel() {
     private val attempt = MutableStateFlow(Attempt())
@@ -46,6 +49,8 @@ class SignInViewModel @Inject constructor(
         attempt.value = Attempt(busy = true)
         viewModelScope.launch {
             val result = auth.signIn(address.trim(), username.trim(), password)
+            // Right away, rather than up to a day from now.
+            if (result == SignInResult.SIGNED_IN) backUpNow(workManager)
             attempt.value = Attempt(failure = result.takeIf { it != SignInResult.SIGNED_IN })
         }
     }

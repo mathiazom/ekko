@@ -58,71 +58,135 @@ class BackupRepositoryTest {
         assertEquals(snapshotV1().data(), test.backups.export().data())
     }
 
+    private suspend fun lastSuccess() = test.store.lastSucceededAt.first()
+
+    /** Signed in with one listen, against a server that holds no snapshots. */
+    private suspend fun readyToBackUp(): FakeSnapshots {
+        test.signedIn()
+        test.addListen()
+        return test.serveSnapshots()
+    }
+
+    private fun assertBackUpThrows() {
+        assertThrows(HttpException::class.java) { runBlocking { test.backups.backUp() } }
+    }
+
     @Test
     fun `backing up sends the snapshot with the token`() = runBlocking {
         test.signedIn()
         test.backups.import(snapshotV1())
-        test.answer()
+        test.serveSnapshots()
 
         test.backups.backUp()
 
-        val request = test.takeRequest()
-        assertEquals("POST", request.method)
-        assertEquals("/api/collections/snapshots/records", request.url.encodedPath)
-        assertEquals("token", request.headers["Authorization"])
-        val body = ekkoJson.parseToJsonElement(request.body!!.utf8()).jsonObject
+        val requests = List(test.server.requestCount) { test.takeRequest() }
+        val upload = requests.single { it.method == "POST" }
+        assertEquals("/api/collections/snapshots/records", upload.url.encodedPath)
+        assertEquals("token", upload.headers["Authorization"])
+        val body = ekkoJson.parseToJsonElement(upload.body!!.utf8()).jsonObject
         assertEquals(snapshotV1().data(), decodeSnapshot(body.getValue("data").jsonObject)!!.data())
     }
 
     @Test
-    fun `unchanged data is not uploaded again, even later`() = runBlocking {
-        test.signedIn()
-        test.addListen()
-        test.answer()
-        test.answer()
+    fun `unchanged data the server has is not uploaded again, even later`() = runBlocking {
+        val server = readyToBackUp()
 
         test.backups.backUp()
-        test.clock.now = Instant.parse("2026-12-25T12:00:00Z")
+        test.clock.now += 1.days
         test.backups.backUp()
 
-        assertEquals(1, test.server.requestCount)
+        assertEquals(1, server.uploads)
+        assertEquals(test.clock.now, lastSuccess())
     }
 
     @Test
-    fun `changed data is uploaded`() = runBlocking {
-        test.signedIn()
-        test.addListen()
-        test.answer()
-        test.answer()
+    fun `asking what the server has fetches only the id of the newest`() = runBlocking {
+        readyToBackUp()
+        test.backups.backUp()
+        repeat(test.server.requestCount) { test.takeRequest() }
+
+        test.backups.backUp()
+
+        val request = test.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("token", request.headers["Authorization"])
+        assertEquals("-created", request.url.queryParameter("sort"))
+        assertEquals("1", request.url.queryParameter("perPage"))
+        assertEquals("id", request.url.queryParameter("fields"))
+    }
+
+    @Test
+    fun `changed data is uploaded, once`() = runBlocking {
+        val server = readyToBackUp()
         test.backups.backUp()
 
         test.addListen("listen-2")
         test.backups.backUp()
+        test.backups.backUp()
 
-        assertEquals(2, test.server.requestCount)
+        assertEquals(2, server.uploads)
+    }
+
+    // A rebuilt server, or a snapshot removed in the dashboard.
+    @Test
+    fun `unchanged data the server has lost is uploaded again`() = runBlocking {
+        val server = readyToBackUp()
+        test.backups.backUp()
+
+        server.ids.clear()
+        test.backups.backUp()
+
+        assertEquals(2, server.uploads)
     }
 
     @Test
-    fun `a refused upload is tried again`() = runBlocking {
-        test.signedIn()
-        test.addListen()
-        test.answer(500)
-        test.answer()
-
-        assertThrows(HttpException::class.java) { runBlocking { test.backups.backUp() } }
+    fun `unchanged data is uploaded again when the newest snapshot is another one`() = runBlocking {
+        val server = readyToBackUp()
         test.backups.backUp()
 
-        assertEquals(2, test.server.requestCount)
+        server.ids += "someone-elses"
+        test.backups.backUp()
+
+        assertEquals(2, server.uploads)
+    }
+
+    @Test
+    fun `without an answer, unchanged data is not a success`() = runBlocking {
+        val server = readyToBackUp()
+        test.backups.backUp()
+        val succeededAt = lastSuccess()
+
+        server.errorCode = 500
+        test.clock.now += 1.days
+
+        assertBackUpThrows()
+        assertEquals(succeededAt, lastSuccess())
+    }
+
+    @Test
+    fun `a refused upload is not a success, and is tried again`() = runBlocking {
+        val server = readyToBackUp()
+        server.errorCode = 500
+
+        assertBackUpThrows()
+        assertNull(lastSuccess())
+
+        server.errorCode = null
+        test.backups.backUp()
+
+        assertEquals(1, server.uploads)
+        assertEquals(test.clock.now, lastSuccess())
     }
 
     // An empty snapshot would push the real ones out of those the server keeps.
     @Test
-    fun `an empty snapshot is never uploaded`() = runBlocking {
+    fun `an empty snapshot is never uploaded, and is no success`() = runBlocking {
         test.signedIn()
 
         test.backups.backUp()
 
         assertEquals(0, test.server.requestCount)
+        assertNull(lastSuccess())
     }
 
     @Test
@@ -132,56 +196,42 @@ class BackupRepositoryTest {
         test.backups.backUp()
 
         assertEquals(0, test.server.requestCount)
-    }
-
-    private suspend fun lastSuccess() = test.store.lastSucceededAt.first()
-
-    @Test
-    fun `a run counts as a success whether or not it had something to send`() = runBlocking {
-        test.signedIn()
-        test.backups.backUp()
-        assertEquals(test.clock.now, lastSuccess())
-
-        test.addListen()
-        test.answer()
-        test.clock.now += 1.days
-        test.backups.backUp()
-        assertEquals(test.clock.now, lastSuccess())
-
-        test.clock.now += 1.days
-        test.backups.backUp()
-        assertEquals(test.clock.now, lastSuccess())
-    }
-
-    @Test
-    fun `a refused upload is not a success`() = runBlocking {
-        test.signedIn()
-        test.addListen()
-        test.answer(500)
-
-        assertThrows(HttpException::class.java) { runBlocking { test.backups.backUp() } }
-
         assertNull(lastSuccess())
     }
 
     @Test
-    fun `a run while signed out is not a success`() = runBlocking {
-        test.addListen()
-
+    fun `signing in is not a backup, and forgets the last one`() = runBlocking {
+        readyToBackUp()
         test.backups.backUp()
 
-        assertNull(lastSuccess())
-    }
-
-    @Test
-    fun `backups that have not succeeded for days are reported`() = runBlocking {
-        val signedInAt = test.clock.now
+        // This may be another server, which has nothing.
         test.backups.onSignIn()
-        assertNull(test.backups.overdue.first())
+
+        assertNull(lastSuccess())
+    }
+
+    @Test
+    fun `backups that never succeed are overdue counting from sign-in`() = runBlocking {
+        test.backups.onSignIn()
+        assertNull(test.backups.overdueDays.first())
 
         test.clock.now += 4.days
 
-        assertEquals(BackupOverdue(4, signedInAt), test.backups.overdue.first())
+        assertEquals(4, test.backups.overdueDays.first())
+    }
+
+    @Test
+    fun `overdue counts from the last success, or else from sign-in`() = runBlocking {
+        readyToBackUp()
+        test.backups.onSignIn()
+        test.clock.now += 2.days
+        test.backups.backUp()
+
+        test.clock.now += 5.days
+        assertEquals(5, test.backups.overdueDays.first())
+
+        test.backups.onSignIn()
+        assertNull(test.backups.overdueDays.first())
     }
 
     @Test

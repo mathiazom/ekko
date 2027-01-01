@@ -90,10 +90,18 @@ fun EpisodeListScreen(
     onBack: () -> Unit,
     onPlay: (String) -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val header = @Composable {
         PageHeader(stringResource(R.string.list_title), onBack) {
+            FilledTonalIconButton(onClick = onOpenBackup) {
+                Icon(
+                    painterResource(R.drawable.ic_cloud),
+                    contentDescription = stringResource(R.string.backup_title),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             FilledTonalIconButton(
                 onClick = onOpenDownloads
             ) {

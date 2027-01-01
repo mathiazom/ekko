@@ -21,7 +21,7 @@ class BackupWorker @AssistedInject constructor(
     private val backups: BackupRepository,
     private val auth: AuthRepository
 ) : CoroutineWorker(context, parameters) {
-    // A retry comes soon, with backoff. A failure waits for the next period.
+    // A retry comes soon, with backoff. A failure waits for the next time one is asked for.
     override suspend fun doWork(): Result = try {
         backups.backUp()
         Result.success()

@@ -2,7 +2,6 @@ package no.oterbust.ekko.ui.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -23,12 +22,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import no.oterbust.ekko.backup.BackupNowState
-import no.oterbust.ekko.backup.backUpNow
-import no.oterbust.ekko.backup.backUpNowState
 import no.oterbust.ekko.data.AuthRepository
-import no.oterbust.ekko.data.BackupOverdue
-import no.oterbust.ekko.data.BackupRepository
 import no.oterbust.ekko.data.EpisodeRepository
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
@@ -77,8 +71,6 @@ class MainViewModel @Inject constructor(
     private val sleepTimer: SleepTimer,
     private val sleepSettings: SleepSettings,
     downloads: DownloadRepository,
-    backups: BackupRepository,
-    private val workManager: WorkManager,
     private val clock: Clock,
     rewindNotice: RewindNotice
 ) : ViewModel() {
@@ -128,18 +120,6 @@ class MainViewModel @Inject constructor(
         null
     )
 
-    val backupOverdue: StateFlow<BackupOverdue?> = backups.overdue.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
-        null
-    )
-
-    val backupNow: StateFlow<BackupNowState> = backUpNowState(workManager).stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
-        BackupNowState.IDLE
-    )
-
     /** Signing in again is offered, not forced: what is on the phone plays without it. */
     val signedOut: StateFlow<Boolean> = auth.signedIn.map { !it }.stateIn(
         viewModelScope,
@@ -167,8 +147,6 @@ class MainViewModel @Inject constructor(
         }
         refresh()
     }
-
-    fun retryBackup() = backUpNow(workManager)
 
     fun switchLane(lane: Lane) {
         viewModelScope.launch { lanes.switchTo(lane) }

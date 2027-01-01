@@ -18,12 +18,24 @@ data class SnapshotRecord(val data: JsonObject)
 @Serializable
 data class SnapshotRecords(val items: List<SnapshotRecord>)
 
-/** PocketBase's record API on the `snapshots` collection. Both calls need the token. */
+/** A record with only its id asked for, or the one an upload created. */
+@Serializable
+data class SnapshotId(val id: String)
+
+@Serializable
+data class SnapshotIds(val items: List<SnapshotId>)
+
+/** PocketBase's record API on the `snapshots` collection. Every call needs the token. */
 interface BackupApi {
     /** The newest snapshot, or none. */
     @GET("api/collections/snapshots/records?sort=-created&perPage=1&skipTotal=true")
     suspend fun newest(): SnapshotRecords
 
+    /** The id of the newest snapshot, or none, without the megabytes of its data. */
+    @GET("api/collections/snapshots/records?sort=-created&perPage=1&skipTotal=true&fields=id")
+    suspend fun newestRecordId(): SnapshotIds
+
+    /** Returns the id the server gave the new record. */
     @POST("api/collections/snapshots/records")
-    suspend fun upload(@Body record: NewSnapshotRecord)
+    suspend fun upload(@Body record: NewSnapshotRecord): SnapshotId
 }

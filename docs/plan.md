@@ -80,6 +80,22 @@ The UI so far is stock Material. Theme (warm dark, green accent), main screen la
 progress bar, transport icons, moon button and sleep sheet.
 - Claude writes it; artwork needs the images from slice 7.
 
+## 12. Back up now
+A backup you can ask for, for example before switching phones. One sheet, opened by a cloud
+icon beside the download icon in the episode list and by the overdue pill, showing the last
+success, the run state and the button.
+- Nothing is uploaded when unchanged, but only once the server confirms that its newest
+  snapshot is the one the phone uploaded. The daily run follows the same rule.
+- No contact: keep retrying, and say so with roughly when ("Prøver igjen ca. 21:14 – kom
+  tilbake og sjekk"). The button retries at once.
+- A failure that won't be retried says so; never backed up shows "aldri".
+- Signed out: "Logg inn" in place of the button.
+- **Not included:** restoring on demand — it can overwrite newer data with older.
+- **Developer writes:** the upload rule (tests provided), the two API calls, the run state
+  from `WorkInfo`.
+- **Learn:** reading WorkManager's state, including when the next attempt is; asking PocketBase
+  for only the fields you need.
+
 ## Later
 Open questions in `product.md`; adaptive app icon; accessibility; startup performance.
 

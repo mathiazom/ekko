@@ -63,10 +63,10 @@ class BackupWorkerTest {
     @Test
     fun `a backup that goes through succeeds`() = runBlocking {
         signedInWithAListen()
-        test.answer()
+        val server = test.serveSnapshots()
 
         assertEquals(Result.success(), run())
-        assertEquals(1, test.server.requestCount)
+        assertEquals(1, server.uploads)
     }
 
     @Test
@@ -103,7 +103,7 @@ class BackupWorkerTest {
     }
 
     @Test
-    fun `a refused upload waits for the next period and keeps the login`() = runBlocking {
+    fun `a refused upload is not retried and keeps the login`() = runBlocking {
         signedInWithAListen()
         test.answer(400)
 

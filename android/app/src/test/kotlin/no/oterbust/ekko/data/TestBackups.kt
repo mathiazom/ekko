@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.JsonObject
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
@@ -33,6 +34,37 @@ fun snapshotV1Json(): String = TestBackups::class.java.getResource("/snapshot-v1
 
 fun snapshotV1(): Snapshot =
     decodeSnapshot(ekkoJson.decodeFromString<JsonObject>(snapshotV1Json()))!!
+
+private fun jsonResponse(code: Int, body: String) = MockResponse.Builder()
+    .code(code)
+    .addHeader("Content-Type", "application/json")
+    .body(body)
+    .build()
+
+/**
+ * The `snapshots` collection as the upload sees it. It answers by method, so that a test doesn't
+ * depend on the order the calls come in.
+ */
+class FakeSnapshots : Dispatcher() {
+    /** What the server holds, newest last. */
+    val ids = mutableListOf<String>()
+    var uploads = 0
+        private set
+
+    /** Answers every request with this instead, when set. */
+    var errorCode: Int? = null
+
+    override fun dispatch(request: RecordedRequest): MockResponse {
+        errorCode?.let { return jsonResponse(it, "{}") }
+        if (request.method == "POST") {
+            val id = "snapshot-${++uploads}"
+            ids += id
+            return jsonResponse(200, """{"id":"$id"}""")
+        }
+        val items = ids.lastOrNull()?.let { """[{"id":"$it"}]""" } ?: "[]"
+        return jsonResponse(200, """{"page":1,"perPage":1,"items":$items}""")
+    }
+}
 
 /** The repositories around backup, on an empty database and a fake server. */
 class TestBackups(directory: File) {
@@ -78,13 +110,10 @@ class TestBackups(directory: File) {
     fun takeRequest(): RecordedRequest =
         checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)) { "no request reached the server" }
 
-    fun answer(code: Int = 200, body: String = "{}") = server.enqueue(
-        MockResponse.Builder()
-            .code(code)
-            .addHeader("Content-Type", "application/json")
-            .body(body)
-            .build()
-    )
+    fun answer(code: Int = 200, body: String = "{}") = server.enqueue(jsonResponse(code, body))
+
+    /** From now on the server answers like the `snapshots` collection. */
+    fun serveSnapshots() = FakeSnapshots().also { server.dispatcher = it }
 
     /** PocketBase's list of records, holding the given snapshot or nothing. */
     fun answerWithSnapshot(data: String? = null) {

@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,6 +18,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import no.oterbust.ekko.ui.backup.BackupSheet
 import no.oterbust.ekko.ui.downloads.DownloadsScreen
 import no.oterbust.ekko.ui.downloads.DownloadsViewModel
 import no.oterbust.ekko.ui.episodes.EpisodeListScreen
@@ -71,8 +75,10 @@ fun EkkoNavigation(mainViewModel: MainViewModel) {
             entry<EpisodeListKey> {
                 val viewModel: EpisodeListViewModel = hiltViewModel()
                 val state by viewModel.state.collectAsStateWithLifecycle()
+                var isBackupOpen by rememberSaveable { mutableStateOf(false) }
                 EpisodeListScreen(
                     state = state,
+                    onOpenBackup = { isBackupOpen = true },
                     onBack = { backStack.remove(EpisodeListKey) },
                     onOpenDownloads = { open(DownloadsKey) },
                     onPlay = { episodeId ->
@@ -82,6 +88,12 @@ fun EkkoNavigation(mainViewModel: MainViewModel) {
                         }
                     }
                 )
+                if (isBackupOpen) {
+                    BackupSheet(
+                        onSignIn = { open(SignInKey) },
+                        onDismiss = { isBackupOpen = false }
+                    )
+                }
             }
             entry<SignInKey> {
                 val viewModel: SignInViewModel = hiltViewModel()

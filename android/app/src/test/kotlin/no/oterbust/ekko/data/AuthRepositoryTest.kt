@@ -209,14 +209,12 @@ class AuthRepositoryTest {
     }
 
     @Test
-    fun `signing in forgets what was uploaded and starts counting backup days`() = runBlocking {
-        test.store.saveUploadedHash("from the old server")
+    fun `signing in starts counting backup days`() = runBlocking {
         answerWithToken("new-token")
         test.answerWithSnapshot(null)
 
         signIn()
 
-        assertNull(test.store.uploadedHash.first())
-        assertEquals(test.clock.now, test.store.lastSucceededAt.first())
+        assertEquals(test.clock.now, test.store.signedInAt.first())
     }
 }

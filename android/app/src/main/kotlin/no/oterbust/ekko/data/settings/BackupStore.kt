@@ -11,29 +11,49 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** What is remembered about the last backup. */
+/** The content hash of an uploaded snapshot, and the id the server gave its record. */
+data class UploadedSnapshot(val hash: String, val id: String)
+
+/** What is remembered about backups. */
 @Singleton
 class BackupStore @Inject constructor(private val dataStore: DataStore<Preferences>) {
     private val uploadedHashKey = stringPreferencesKey("backup_uploaded_hash")
+    private val uploadedIdKey = stringPreferencesKey("backup_uploaded_id")
 
     private val lastSucceededKey = longPreferencesKey("backup_last_succeeded_ms")
+    private val signedInKey = longPreferencesKey("backup_signed_in_ms")
 
-    /** The content hash of the snapshot last uploaded, or null. */
-    val uploadedHash: Flow<String?> = dataStore.data.map { it[uploadedHashKey] }
+    /** The snapshot last uploaded, or null. */
+    val uploaded: Flow<UploadedSnapshot?> = dataStore.data.map { preferences ->
+        val hash = preferences[uploadedHashKey] ?: return@map null
+        val id = preferences[uploadedIdKey] ?: return@map null
+        UploadedSnapshot(hash, id)
+    }
 
-    /** When the server last had everything, or null. */
-    val lastSucceededAt: Flow<Instant?> =
-        dataStore.data.map { it[lastSucceededKey]?.let(Instant::fromEpochMilliseconds) }
+    /** When the server was last seen to have everything, or null. */
+    val lastSucceededAt: Flow<Instant?> = instant(lastSucceededKey)
+
+    val signedInAt: Flow<Instant?> = instant(signedInKey)
+
+    suspend fun saveUploaded(snapshot: UploadedSnapshot) {
+        dataStore.edit {
+            it[uploadedHashKey] = snapshot.hash
+            it[uploadedIdKey] = snapshot.id
+        }
+    }
 
     suspend fun saveLastSucceededAt(time: Instant) {
         dataStore.edit { it[lastSucceededKey] = time.toEpochMilliseconds() }
     }
 
-    suspend fun saveUploadedHash(hash: String) {
-        dataStore.edit { it[uploadedHashKey] = hash }
+    /** Also forgets the last success, which may have been on another server. */
+    suspend fun saveSignIn(time: Instant) {
+        dataStore.edit {
+            it[signedInKey] = time.toEpochMilliseconds()
+            it.remove(lastSucceededKey)
+        }
     }
 
-    suspend fun forgetUploadedHash() {
-        dataStore.edit { it.remove(uploadedHashKey) }
-    }
+    private fun instant(key: Preferences.Key<Long>): Flow<Instant?> =
+        dataStore.data.map { it[key]?.let(Instant::fromEpochMilliseconds) }
 }

@@ -66,6 +66,11 @@ Nothing in the header in the normal state. Download problems: amber icon with a 
 badge when few are left; red with "!" only for real failures. Backup problems: an amber pill
 with the number of days, because it's rarer and needs to be noticed.
 
+## Backing up now is a cloud icon in the episode list
+Beside the download icon, not in the prototype. It opens the same sheet as the overdue pill.
+- **Why:** it is asked for rarely, for example before switching phones, so it is kept off the main
+  screen.
+
 ## Artwork has no overlays
 Tapping it cycles through the photo catalog; no dots or indicators.
 

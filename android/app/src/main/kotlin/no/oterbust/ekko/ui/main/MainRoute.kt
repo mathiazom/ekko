@@ -9,9 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.oterbust.ekko.debug.DebugActions
 import no.oterbust.ekko.debug.HAS_DEBUG_ACTIONS
+import no.oterbust.ekko.ui.backup.BackupSheet
+import no.oterbust.ekko.ui.backup.BackupViewModel
 
 /** [MainScreen] with its state and actions taken from [viewModel]. */
 @Composable
@@ -19,8 +22,10 @@ fun MainRoute(
     viewModel: MainViewModel,
     onSignIn: () -> Unit,
     onOpenList: () -> Unit,
-    onOpenDownloads: () -> Unit
+    onOpenDownloads: () -> Unit,
+    backupViewModel: BackupViewModel = hiltViewModel()
 ) {
+    var isBackupOpen by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sleep by viewModel.sleep.collectAsStateWithLifecycle()
     val rewind by viewModel.rewind.collectAsStateWithLifecycle()
@@ -48,9 +53,8 @@ fun MainRoute(
             if (signedOut) SignInHint(onClick = onSignIn)
         },
         backupHint = {
-            val overdue by viewModel.backupOverdue.collectAsStateWithLifecycle()
-            val run by viewModel.backupNow.collectAsStateWithLifecycle()
-            BackupHint(overdue = overdue, run = run, onBackUpNow = viewModel::retryBackup)
+            val backup by backupViewModel.state.collectAsStateWithLifecycle()
+            BackupHint(overdueDays = backup?.overdueDays, onClick = { isBackupOpen = true })
         },
         downloadWarning = {
             val warning by viewModel.downloadWarning.collectAsStateWithLifecycle()
@@ -58,6 +62,14 @@ fun MainRoute(
         },
         debugActions = if (HAS_DEBUG_ACTIONS) ({ DebugActions() }) else null
     )
+    // Outside the hint, which goes away when a backup succeeds.
+    if (isBackupOpen) {
+        BackupSheet(
+            onSignIn = onSignIn,
+            onDismiss = { isBackupOpen = false },
+            viewModel = backupViewModel
+        )
+    }
 }
 
 /** Here and not at launch, where it would cover the first-launch steps. */

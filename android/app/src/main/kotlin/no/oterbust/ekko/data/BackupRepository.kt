@@ -8,8 +8,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import no.oterbust.ekko.data.backup.SNAPSHOT_FORMAT_VERSION
 import no.oterbust.ekko.data.backup.Snapshot
 import no.oterbust.ekko.data.backup.contentHash
@@ -26,8 +26,8 @@ import no.oterbust.ekko.data.network.BackupApi
 import no.oterbust.ekko.data.network.NewSnapshotRecord
 import no.oterbust.ekko.data.network.ServerApiFactory
 import no.oterbust.ekko.data.settings.BackupStore
-import no.oterbust.ekko.data.settings.Session
 import no.oterbust.ekko.data.settings.SessionStore
+import no.oterbust.ekko.data.settings.UploadedSnapshot
 import no.oterbust.ekko.model.overdueBackupDays
 
 enum class RestoreResult {
@@ -37,9 +37,6 @@ enum class RestoreResult {
     /** The newest snapshot needs a newer app. Nothing was imported. */
     NEWER_FORMAT
 }
-
-/** Backups haven't succeeded for [days] days, not since [lastSuccess]. */
-data class BackupOverdue(val days: Int, val lastSuccess: Instant)
 
 // Backup and restore of the listening data (docs/server.md#backup). BackupRepositoryTest spells
 // out the rules.
@@ -55,11 +52,15 @@ class BackupRepository @Inject constructor(
     private val backupStore: BackupStore,
     private val clock: Clock
 ) {
+    /** When the server was last seen to have everything, or null. */
+    val lastSucceededAt: Flow<Instant?> = backupStore.lastSucceededAt
+
     /** Null while there is nothing to say (model/BackupRules.kt). */
-    val overdue: Flow<BackupOverdue?> = backupStore.lastSucceededAt.map { lastSuccess ->
-        if (lastSuccess == null) return@map null
-        overdueBackupDays(lastSuccess, clock.now())?.let { BackupOverdue(it, lastSuccess) }
-    }
+    val overdueDays: Flow<Int?> =
+        combine(backupStore.lastSucceededAt, backupStore.signedInAt) { lastSuccess, signedIn ->
+            // From sign-in until the first success, so that backups that never succeed are noticed.
+            overdueBackupDays(lastSuccess ?: signedIn, clock.now())
+        }
 
     /** All the listening data, as it is at one moment. */
     suspend fun export(): Snapshot = database.withReadTransaction {
@@ -84,33 +85,32 @@ class BackupRepository @Inject constructor(
     }
 
     /**
-     * Uploads a snapshot if there is something new to back up. Does nothing when signed out.
-     * Throws if the server doesn't take it.
+     * Makes sure the server has what is on the phone, uploading it if not. Does nothing when
+     * signed out or with nothing to back up. Throws if the server doesn't answer or refuses.
      */
     suspend fun backUp() {
         val session = sessionStore.session.first() ?: return
         val snapshot = export()
-        if (!snapshot.isEmpty) uploadIfChanged(snapshot, session)
-        // Also a success when there was nothing to send: the server is not behind.
+        if (snapshot.isEmpty) return
+        uploadUnlessStored(snapshot, apiFactory.backup(session.address, session.token))
         backupStore.saveLastSucceededAt(clock.now())
     }
 
-    private suspend fun uploadIfChanged(snapshot: Snapshot, session: Session) {
+    private suspend fun uploadUnlessStored(snapshot: Snapshot, api: BackupApi) {
         val hash = snapshot.contentHash
-        if (hash == backupStore.uploadedHash.first()) return
+        val lastUpload = backupStore.uploaded.first()
+        // Changed data is uploaded whatever the server holds, so only unchanged data asks.
+        val isOnServer = hash == lastUpload?.hash &&
+            api.newestRecordId().items.firstOrNull()?.id == lastUpload.id
+        if (isOnServer) return
 
-        apiFactory.backup(session.address, session.token).upload(NewSnapshotRecord(snapshot))
-        backupStore.saveUploadedHash(hash)
+        val newRecord = api.upload(NewSnapshotRecord(snapshot))
+        backupStore.saveUploaded(UploadedSnapshot(hash, newRecord.id))
     }
 
-    /**
-     * To call when signing in. This may be another server, or a rebuilt one, without the data
-     * that was uploaded before. Backups count as overdue from now, so that one that never
-     * succeeds is noticed too.
-     */
+    /** To call when signing in. The server has nothing from this phone until a run says so. */
     suspend fun onSignIn() {
-        backupStore.forgetUploadedHash()
-        backupStore.saveLastSucceededAt(clock.now())
+        backupStore.saveSignIn(clock.now())
     }
 
     /**
