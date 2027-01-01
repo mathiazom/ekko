@@ -408,7 +408,7 @@ private fun EpisodeRow(
             }
             if (isDownloaded) {
                 Icon(
-                    painterResource(R.drawable.ic_downloaded),
+                    painterResource(R.drawable.ic_download_done),
                     contentDescription = stringResource(R.string.list_downloaded),
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)

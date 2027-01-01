@@ -48,6 +48,11 @@ slide in reverse, with the fade through from Android's predictive back design gu
 - Switching uses a short crossfade, not separate grow/shrink animations, which felt
   disjointed.
 
+## A downloaded episode is marked with a check on a line
+The same icon in the episode list and the download center, not the ringed check of the prototype.
+- **Why:** the ringed icon looked like a button, and a bare check reads as "heard".
+- **Rejected:** a download arrow — looks like "tap to download".
+
 ## The lane control shows a label only for the active lane
 Other lanes are icon-only, except Uhørt, which keeps its count.
 - **Why:** the active lane is shown most of the time; a loud active state was tiring.

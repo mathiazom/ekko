@@ -247,6 +247,7 @@ private fun ExtrasCard(groups: DownloadGroups, onAdd: (Int) -> Unit, onRemove: (
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(top = 10.dp)
         ) {
             extraSteps.forEach { step ->
@@ -303,7 +304,7 @@ private fun EpisodeRow(episode: Episode, state: DownloadsUiState, extra: Boolean
         }
         when (state.downloads[episode.id]?.status) {
             DownloadStatus.DOWNLOADED -> Icon(
-                painterResource(R.drawable.ic_downloaded),
+                painterResource(R.drawable.ic_download_done),
                 contentDescription = stringResource(R.string.list_downloaded),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
