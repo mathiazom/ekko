@@ -146,13 +146,13 @@ class SleepTimerControllerTest {
     }
 
     @Test
-    fun `it fades out over the last 30 seconds`() = test {
+    fun `it fades out over the last 10 seconds`() = test {
         set(oneMinute)
         play()
 
-        listenFor(20.seconds)
+        listenFor(49.seconds)
         assertEquals(1f, player.volume, 0f)
-        listenFor(25.seconds)
+        listenFor(6.seconds)
 
         assertEquals(0.5f, player.volume, 0.05f)
     }
@@ -161,7 +161,7 @@ class SleepTimerControllerTest {
     fun `turning the timer off restores the volume and the pause at the end`() = test {
         set(oneMinute)
         play()
-        listenFor(45.seconds)
+        listenFor(55.seconds)
 
         timer.cancel()
         settle()

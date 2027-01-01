@@ -105,7 +105,7 @@
     <string name="sleep_custom_hint">velg minutter</string>
     <string name="sleep_time_left">ca. %1$d min</string>
     <string name="sleep_on">Søvntimer på, %1$s</string>
-    <string name="sleep_note">Med timer på spilles neste episode automatisk til tiden er ute. Lyden tones ned de siste 30 sekundene.</string>
+    <string name="sleep_note">Med timer på spilles neste episode automatisk til tiden er ute. Lyden tones ned de siste 10 sekundene.</string>
     <string name="history_title">Hvor er du?</string>
     <string name="history_intro">Velg hvor Kronologisk skal starte, og fra hvilken dato du ikke har hørt episodene.</string>
     <string name="history_marker">Kronologisk starter</string>

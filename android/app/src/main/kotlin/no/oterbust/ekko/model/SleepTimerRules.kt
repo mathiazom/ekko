@@ -6,7 +6,7 @@ import kotlin.time.Instant
 
 // docs/product.md#sleep-timer. SleepTimerRulesTest spells out each rule.
 
-private val fadeOutLength = 30.seconds
+val fadeOutLength = 10.seconds
 
 /** The player volume, from 0 to 1, when the timer stops playback in [left]. */
 fun fadeVolume(left: Duration): Float = (left / fadeOutLength).coerceIn(0.0, 1.0).toFloat()

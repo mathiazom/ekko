@@ -97,9 +97,9 @@ class ListeningRulesTest {
     }
 
     @Test
-    fun `within 5 minutes of a sleep timer the rewind is the usual one`() {
-        assertEquals(Duration.ZERO, rewindFor(30.seconds, stoppedByTimer = 60.minutes))
-        assertEquals(Duration.ZERO, rewindFor(5.minutes - 1.seconds, stoppedByTimer = 20.minutes))
+    fun `within 5 minutes of a sleep timer it goes back over the fade`() {
+        assertEquals(10.seconds, rewindFor(Duration.ZERO, stoppedByTimer = 60.minutes))
+        assertEquals(10.seconds, rewindFor(5.minutes - 1.seconds, stoppedByTimer = 20.minutes))
     }
 
     @Test

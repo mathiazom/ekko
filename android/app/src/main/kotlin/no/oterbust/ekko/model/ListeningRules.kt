@@ -21,8 +21,11 @@ fun rewindFor(pausedFor: Duration, stoppedByTimer: Duration? = null): Duration {
         pausedFor < 1.days -> 15.seconds
         else -> 30.seconds
     }
-    if (stoppedByTimer == null || pausedFor < stillAwakeWindow) return regularRewind
-    return maxOf(regularRewind, stoppedByTimer / 4)
+    return when {
+        stoppedByTimer == null -> regularRewind
+        pausedFor < stillAwakeWindow -> fadeOutLength
+        else -> maxOf(regularRewind, stoppedByTimer / 4)
+    }
 }
 
 /** Whether a position saved at [updatedAt] has faded away and should be ignored. */

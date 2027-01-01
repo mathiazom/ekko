@@ -19,14 +19,14 @@ class SleepTimerRulesTest {
         SleepTimerState.RanOut(setting, stoppedPlayback = true)
 
     @Test
-    fun `the volume is full until the last 30 seconds`() {
+    fun `the volume is full until the last 10 seconds`() {
         assertEquals(1f, fadeVolume(20.minutes), 0f)
-        assertEquals(1f, fadeVolume(30.seconds), 0f)
+        assertEquals(1f, fadeVolume(10.seconds), 0f)
     }
 
     @Test
     fun `then it fades evenly to silence`() {
-        assertEquals(0.5f, fadeVolume(15.seconds), 0.001f)
+        assertEquals(0.5f, fadeVolume(5.seconds), 0.001f)
         assertEquals(0f, fadeVolume(Duration.ZERO), 0f)
         assertEquals(0f, fadeVolume((-1).seconds), 0f)
     }

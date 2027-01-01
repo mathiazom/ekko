@@ -133,8 +133,9 @@ Resuming within a few minutes restarts the same timer; later, it stays off.
 
 ### A longer timer rewinds further
 Resuming long after a minute timer stopped playback rewinds by a share of the timer's length.
-Resuming right away rewinds as after any pause.
-- **Why:** a late resume means you probably fell asleep somewhere during the timer.
+Resuming right away goes back only over the fade.
+- **Why:** a late resume means you probably fell asleep somewhere during the timer. Right away,
+  you are awake, but what faded out was hard to hear.
 
 ### Only minute timers fade out
 - **Why:** an episode ends by itself, and a fade would swallow its ending.

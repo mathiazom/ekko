@@ -279,6 +279,21 @@ class PlaybackTrackerTest {
     }
 
     @Test
+    fun `play right after a sleep timer goes back over the fade, and says so`() = test {
+        load()
+        play()
+        listenFor(3.minutes)
+        sleepTimer.runOut(SleepSetting.Minutes(20.minutes), stoppedPlayback = true)
+        pause()
+        val stoppedAt = position()
+
+        play()
+
+        assertEquals(stoppedAt - 10.seconds, position())
+        assertEquals(Rewind(from = stoppedAt, to = stoppedAt - 10.seconds), shownRewind())
+    }
+
+    @Test
     fun `loading an episode saves nothing`() = test {
         savedEarlier(10.minutes, ago = 2.hours)
 

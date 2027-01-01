@@ -172,7 +172,7 @@ label.file span{font-size:13px;color:var(--sub)}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
     <div class="sh"><h3 id="sTitle"><span style="color:var(--amber);display:flex" id="sIcon"></span>Søvntimer</h3><button class="done" data-close>Ferdig</button></div>
     <div id="opts" style="margin-top:10px"></div>
-    <p class="note">Med timer på spilles neste episode automatisk til tiden er ute. Lyden tones ned de siste 30 sekundene.</p>
+    <p class="note">Med timer på spilles neste episode automatisk til tiden er ute. Lyden tones ned de siste 10 sekundene.</p>
   </div>
 </div>
 <div id="syncSheet" class="modal">
@@ -416,7 +416,7 @@ setInterval(()=>{
  const L=lane();
  if(useAudio){L.pos=audio.currentTime}else L.pos+=dt;
  if(S.sleep.kind==='min'){S.sleep.left-=dt;
-   if(useAudio)audio.volume=Math.max(0,Math.min(1,S.sleep.left/30));
+   if(useAudio)audio.volume=Math.max(0,Math.min(1,S.sleep.left/10));
    if(S.sleep.left<=0){S.sleep.kind='off';stop();L.pos=Math.max(0,L.pos-90)}
    renderSleep()}
  if(L.pos>=dur()){L.pos=dur();advance(true);return}
