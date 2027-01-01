@@ -3,7 +3,8 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** none. 10 (first launch) is done. Slices 7 and 8 are deployed.
+- **Current slice:** none. 11 (match the prototype) is done, the last one in `plan.md`. Slices 7
+  and 8 are deployed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
@@ -18,8 +19,10 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   login on the catalog and a `photos` collection. Slice 8: daily snapshot backups, restore when
   signing in to an empty app, and a hint with "Prøv nå" when backups stop succeeding. Slice 9:
   Navigation 3, the episode list, and the download center with extra episodes. Slice 10: sign-in and
-  history dates at first launch, and our own screen transitions.
-- **Next:** slice 11, match the prototype. The latest release tag is v0.8.0.
+  history dates at first launch, and our own screen transitions. Slice 11: the prototype's look on
+  every screen, two panes in landscape, and photos as artwork, also on the lock screen.
+- **Next:** release slice 11 (the latest tag is v0.9.0, which has only its first two steps) and
+  upload photos on the homelab. Then pick from "Later" in `plan.md`.
 - **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed
   (Android 12+ may refuse the start from `PlatformScheduler`; `WorkManagerScheduler` is the
   alternative);
@@ -27,10 +30,12 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   bridge can't record); flicking the custom timer wheel; a detour from a seeded episode (unit
   tested); signing in over real HTTPS; a restore skipping the history step, and the marker fix in
   `server.md` (restore is unit tested); the history dates surviving a killed process; a password
-  manager offering to save the login; uploading and fetching a photo; the
+  manager offering to save the login; the
   rate limit behind the proxy; the launch refresh running beside the catalog fetch; backup and
   restore on the phone against the homelab; the daily run firing by itself; an extra being
-  removed once heard (unit tested).
+  removed once heard (unit tested); photos from the homelab; the artwork after a headphone button
+  starts a killed app; the rewind notice, the download warning cards, the flash on the marker's
+  row and "Les mer" in landscape.
 - **Loose ends:** if something other than the screen or a headphone button creates the playback
   service while the app is closed, `DownloadSync` may be refused a service start and crash (not
   reproduced); instrumented-test skeleton; the media session accepts any controller (the
@@ -45,5 +50,6 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   also clear a login made in the meantime (narrow, left as is); `BackupWorker` logs nothing when
   it fails; the first backup after signing in can wait up to a day; a restore into an empty app
   brings back listens and positions for episodes the feeds have since dropped, and a lane
-  pointing at one stays on "Henter episoder …" (seen with the sample catalog); the episode list
-  has little room in landscape (slice 11).
+  pointing at one stays on "Henter episoder …" (seen with the sample catalog); wide photos lose
+  their sides in the artwork frame; `BackupScheduleTest`'s "a run is running, and then over" has
+  timed out once in a full run.

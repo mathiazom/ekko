@@ -24,7 +24,7 @@ The artwork takes the leftover height; the date shrinks to fit one line.
 
 ## A low window has two panes
 In landscape the artwork sits beside the rest, the summary drops the description and the play
-button is smaller.
+button is smaller. The episode list puts its filters and month navigation beside the list.
 - **Why:** stacked, the controls alone nearly fill the height.
 - **Rejected:** locking to portrait — Android's guidance discourages it, and large screens ignore
   the lock.

@@ -190,5 +190,6 @@ that is away for a night is normal, and nothing is lost in the meantime.
 
 - Playback speed: not in v1 unless missed.
 - Which settings are user-visible (cooldown, episodes ready per lane, wifi-only, storage limit).
+  The prototype's stepper and wifi switch on the download page are not built.
 - Different artwork per era.
 - Accessibility: large text, TalkBack labels.

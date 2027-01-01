@@ -58,9 +58,15 @@ Signed in and a stored chronological lane decide between sign-in, history and th
 - **Rejected:** a "setup done" flag — a second truth to keep in step with the data.
 
 ## Images come from the server
-The photo catalog is served by the server and cached long on the device.
-- **Why:** the photos aren't ours to redistribute in a public repo; also lets the catalog
-  change without an app release.
+The server lists the photos. A refresh replaces the list in Room and fetches every file into
+Coil's disk cache. The screen and the media session read them through the same `ImageLoader`.
+- **Why:** the photos aren't ours to redistribute in a public repo, and the set can change
+  without an app release. Fetched ahead, they are there offline, on the lock screen too.
+- **Rejected:** Media3's default bitmap loader — it would not see Coil's cache, so the lock
+  screen would need network.
+- **Assumes:** a stored file name never gets new content (Coil keeps what it has), and the
+  photos fit in its disk cache.
+- **Revisit if:** photos go missing offline, for example after the system clears the cache.
 
 ## Playback
 
