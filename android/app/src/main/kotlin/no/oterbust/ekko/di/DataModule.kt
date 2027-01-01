@@ -22,6 +22,7 @@ import no.oterbust.ekko.data.db.ExtraDownloadDao
 import no.oterbust.ekko.data.db.LaneDao
 import no.oterbust.ekko.data.db.ListenEventDao
 import no.oterbust.ekko.data.db.ListeningSessionDao
+import no.oterbust.ekko.data.db.PhotoDao
 import no.oterbust.ekko.data.db.PlaybackPositionDao
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -63,6 +64,9 @@ object DataModule {
 
     @Provides
     fun extraDownloadDao(database: EkkoDatabase): ExtraDownloadDao = database.extraDownloadDao()
+
+    @Provides
+    fun photoDao(database: EkkoDatabase): PhotoDao = database.photoDao()
 
     @Provides
     @Singleton

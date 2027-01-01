@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -45,7 +44,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,6 +66,8 @@ private val maxArtworkHeight = 376.dp
 @Composable
 fun MainScreen(
     state: MainUiState,
+    artworkUrl: String?,
+    onNextArtwork: () -> Unit,
     sleep: SleepUiState,
     onSetSleepTimer: (SleepSetting?) -> Unit,
     onSetCustomSleepTimer: (Int) -> Unit,
@@ -117,6 +117,7 @@ fun MainScreen(
 
                 expanded -> ExpandedEpisode(
                     queue = state.queue,
+                    artworkUrl = artworkUrl,
                     history = state.history,
                     showThumbnail = !isLow,
                     onSwitchLane = onSwitchLane,
@@ -127,12 +128,14 @@ fun MainScreen(
                     if (!isLow) {
                         // Takes the height the rest leaves over.
                         Artwork(
+                            artworkUrl,
                             Modifier
                                 .weight(1f, fill = false)
                                 .heightIn(max = maxArtworkHeight)
                                 .fillMaxHeight()
                                 .fillMaxWidth()
                                 .padding(start = 20.dp, end = 20.dp, top = 4.dp)
+                                .clickable(onClick = onNextArtwork)
                         )
                     }
                     LaneControl(
@@ -181,10 +184,12 @@ fun MainScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     header()
                     Artwork(
+                        artworkUrl,
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
                             .padding(start = 20.dp, end = 4.dp, bottom = 12.dp)
+                            .clickable(onClick = onNextArtwork)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -250,27 +255,6 @@ private fun Header(
                 painterResource(R.drawable.ic_list),
                 contentDescription = stringResource(R.string.list_open),
                 modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-/** A placeholder until the photos from the server are in place. */
-@Composable
-fun Artwork(modifier: Modifier = Modifier) {
-    Box(modifier = modifier) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_logo),
-                contentDescription = null,
-                tint = Color.Unspecified,
-                modifier = Modifier.fillMaxSize(0.4f).alpha(0.4f)
             )
         }
     }

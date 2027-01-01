@@ -32,6 +32,7 @@ import no.oterbust.ekko.data.BackupRepository
 import no.oterbust.ekko.data.EpisodeRepository
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
+import no.oterbust.ekko.data.PhotoRepository
 import no.oterbust.ekko.data.settings.DEFAULT_CUSTOM_SLEEP_MINUTES
 import no.oterbust.ekko.data.settings.SleepSettings
 import no.oterbust.ekko.download.DownloadRepository
@@ -71,6 +72,7 @@ class MainViewModel @Inject constructor(
     private val repository: EpisodeRepository,
     private val auth: AuthRepository,
     private val lanes: LaneRepository,
+    private val photos: PhotoRepository,
     listening: ListeningRepository,
     private val sleepTimer: SleepTimer,
     private val sleepSettings: SleepSettings,
@@ -145,6 +147,12 @@ class MainViewModel @Inject constructor(
         false
     )
 
+    val artwork: StateFlow<String?> = photos.artwork.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
+        null
+    )
+
     val rewind: StateFlow<Rewind?> = rewindNotice.rewind
 
     init {
@@ -181,6 +189,10 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { sleepSettings.setCustomMinutes(minutes) }
     }
 
+    fun showNextPhoto() {
+        viewModelScope.launch { photos.showNext() }
+    }
+
     fun retryLoading() = refresh()
 
     private fun refresh() {
@@ -189,6 +201,8 @@ class MainViewModel @Inject constructor(
         // Each launch pushes the expiry of the login further ahead.
         viewModelScope.launch { auth.refresh() }
         viewModelScope.launch { loadFailed.value = repository.refresh().isFailure }
+        // A failure keeps the photos there are, so there is nothing to show for it.
+        viewModelScope.launch { photos.refresh() }
     }
 
     fun togglePlayPause() = playback.togglePlayPause()

@@ -107,6 +107,7 @@ fun EpisodeSummary(
 @Composable
 fun ExpandedEpisode(
     queue: LaneQueue,
+    artworkUrl: String?,
     history: ListenHistory?,
     showThumbnail: Boolean,
     onSwitchLane: (Lane) -> Unit,
@@ -120,7 +121,11 @@ fun ExpandedEpisode(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp)
         ) {
             if (showThumbnail) {
-                Artwork(Modifier.size(64.dp).clickable(onClick = onClose))
+                Artwork(
+                    artworkUrl,
+                    Modifier.size(64.dp).clickable(onClick = onClose),
+                    cornerRadius = 14
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(

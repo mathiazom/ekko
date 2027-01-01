@@ -117,4 +117,14 @@ class MigrationTest {
         migrated.prepare("SELECT COUNT(*) FROM ExtraDownloadEntity").use { assertTrue(it.step()) }
         migrated.close()
     }
+
+    @Test
+    fun `migrating from 6 to 7 adds the photos`() = runBlocking {
+        helper.createDatabase(6).close()
+
+        val migrated = helper.runMigrationsAndValidate(7)
+
+        migrated.prepare("SELECT COUNT(*) FROM PhotoEntity").use { assertTrue(it.step()) }
+        migrated.close()
+    }
 }

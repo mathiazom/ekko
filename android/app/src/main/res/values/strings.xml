@@ -32,6 +32,7 @@
     <string name="main_history_none">Ikke hørt før</string>
     <string name="main_history">Hørt %1$d× · sist i %2$s</string>
     <string name="main_history_undated">Hørt %1$d×</string>
+    <string name="artwork_description">Programlederne</string>
     <string name="main_more">Les mer</string>
     <string name="main_less">Vis mindre</string>
     <string name="main_heard_count">%1$d×</string>

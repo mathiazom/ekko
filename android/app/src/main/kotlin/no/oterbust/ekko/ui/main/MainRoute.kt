@@ -24,9 +24,12 @@ fun MainRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sleep by viewModel.sleep.collectAsStateWithLifecycle()
     val rewind by viewModel.rewind.collectAsStateWithLifecycle()
+    val artworkUrl by viewModel.artwork.collectAsStateWithLifecycle()
     AskForNotifications()
     MainScreen(
         state = state,
+        artworkUrl = artworkUrl,
+        onNextArtwork = viewModel::showNextPhoto,
         sleep = sleep,
         onSetSleepTimer = viewModel::setSleepTimer,
         onSetCustomSleepTimer = viewModel::setCustomSleepTimer,
