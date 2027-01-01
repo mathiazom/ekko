@@ -11,9 +11,11 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -21,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import no.oterbust.ekko.R
 import no.oterbust.ekko.data.LaneRepository
 import no.oterbust.ekko.data.ListeningRepository
+import no.oterbust.ekko.data.PhotoRepository
 import no.oterbust.ekko.di.ApplicationScope
 import no.oterbust.ekko.download.DownloadSync
 import no.oterbust.ekko.download.Downloads
@@ -33,6 +36,10 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var lanes: LaneRepository
 
     @Inject lateinit var listening: ListeningRepository
+
+    @Inject lateinit var photos: PhotoRepository
+
+    @Inject lateinit var imageLoader: ImageLoader
 
     @Inject lateinit var clock: Clock
 
@@ -105,10 +112,20 @@ class PlaybackService : MediaSessionService() {
                 .also(player::addListener)
         sleepTimerController = SleepTimerController(player, sleepTimer, clock, scope)
             .also(SleepTimerController::start)
-        queueSync = QueueSync(player, lanes, listening, clock, scope) { it.toMediaItem(this) }
-            .also(QueueSync::start)
+        queueSync =
+            QueueSync(player, lanes, photos.artwork, listening, clock, scope) { episode, url ->
+                episode.toMediaItem(this, url)
+            }
+                .also(QueueSync::start)
         return MediaSession.Builder(this, SkipAsSeekPlayer(player))
-            .setCallback(ResumptionCallback(lanes, listening, scope) { it.toMediaItem(this) })
+            .setCallback(
+                ResumptionCallback(lanes, photos.artwork, listening, scope) { episode, url ->
+                    episode.toMediaItem(this, url)
+                }
+            )
+            // Loads the artwork for the notification and the lock screen. The cache keeps the
+            // last bitmap, so an updated notification does not load it again.
+            .setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this, imageLoader, scope)))
             .setMediaButtonPreferences(skipButtons())
             .build()
     }

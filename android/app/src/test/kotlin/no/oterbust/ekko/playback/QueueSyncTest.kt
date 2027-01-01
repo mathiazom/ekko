@@ -16,6 +16,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -45,6 +46,7 @@ class QueueSyncTest {
     private val dispatcher = StandardTestDispatcher()
     private val noon = Instant.parse("2026-12-24T12:00:00Z")
     private val clock = TestClock(noon)
+    private val artwork = MutableStateFlow<String?>(null)
     private lateinit var testPlayer: TestPlayer
     private val player get() = testPlayer.exo
     private lateinit var database: EkkoDatabase
@@ -89,11 +91,19 @@ class QueueSyncTest {
     }
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
-        sync = QueueSync(player, lanes, listening, clock, backgroundScope) { it.item() }
+        sync =
+            QueueSync(player, lanes, artwork, listening, clock, backgroundScope) { episode, url ->
+                episode.item(url)
+            }
         body()
     }
 
-    private fun QueuedEpisode.item(): MediaItem = toMediaItem(lane.name)
+    private fun QueuedEpisode.item(artworkUrl: String?): MediaItem =
+        toMediaItem(lane.name, artworkUrl)
+
+    private fun artworkUrls() = List(player.mediaItemCount) {
+        player.getMediaItemAt(it).mediaMetadata.artworkUri?.toString()
+    }
 
     private fun TestScope.settle() {
         // A player callback can start a coroutine, and that can change the player again.
@@ -309,11 +319,11 @@ class QueueSyncTest {
         store(1, 2, 3)
         val before = checkNotNull(lanes.queue.first())
         player.addListener(sync)
-        sync.apply(before)
+        sync.apply(before, null)
 
         // The player is on the next episode, and the lanes have not heard yet.
         player.seekTo(1, 0)
-        sync.apply(before.copy(unheardCount = 0))
+        sync.apply(before.copy(unheardCount = 0), null)
 
         assertEquals("rr:e2", player.currentEpisodeId)
     }
@@ -375,7 +385,10 @@ class QueueSyncTest {
         endTheOnlyEpisode()
         sync.release()
         player.clearMediaItems()
-        sync = QueueSync(player, lanes, listening, clock, backgroundScope) { it.item() }
+        sync =
+            QueueSync(player, lanes, artwork, listening, clock, backgroundScope) { episode, url ->
+                episode.item(url)
+            }
         start()
         act { play() }
 
@@ -392,6 +405,33 @@ class QueueSyncTest {
         newEpisodeArrives()
 
         assertEquals("rr:e2", player.currentEpisodeId)
+    }
+
+    @Test
+    fun `both episodes carry the shown photo`() = test {
+        artwork.value = "https://a.example.test/one.jpg"
+        store(1, 2)
+
+        start()
+
+        assertEquals(List(2) { "https://a.example.test/one.jpg" }, artworkUrls())
+    }
+
+    @Test
+    fun `another photo neither moves nor pauses playback`() = test {
+        artwork.value = "https://a.example.test/one.jpg"
+        store(1, 2)
+        start()
+        act { play() }
+        listenFor(3.minutes)
+
+        artwork.value = "https://a.example.test/two.jpg"
+        settle()
+
+        assertEquals(List(2) { "https://a.example.test/two.jpg" }, artworkUrls())
+        assertEquals(3.minutes, position())
+        assertTrue(player.playWhenReady)
+        assertEquals(Player.STATE_READY, player.playbackState)
     }
 
     @Test

@@ -19,6 +19,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -42,6 +43,10 @@ import org.robolectric.RobolectricTestRunner
 @kotlin.OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ResumptionCallbackTest {
+    private companion object {
+        const val ARTWORK = "https://a.example.test/one.jpg"
+    }
+
     private val dispatcher = StandardTestDispatcher()
     private val noon = Instant.parse("2026-12-24T12:00:00Z")
     private val clock = TestClock(noon)
@@ -77,10 +82,12 @@ class ResumptionCallbackTest {
         )
         session = MediaSession.Builder(context, TestPlayer().exo).build()
         // Like the application scope: a failed answer must not take the scope down with it.
-        callback =
-            ResumptionCallback(lanes, listening, CoroutineScope(SupervisorJob() + dispatcher)) {
-                it.toMediaItem(it.lane.name)
-            }
+        callback = ResumptionCallback(
+            lanes,
+            flowOf(ARTWORK),
+            listening,
+            CoroutineScope(SupervisorJob() + dispatcher)
+        ) { episode, url -> episode.toMediaItem(episode.lane.name, url) }
     }
 
     @After
@@ -141,6 +148,7 @@ class ResumptionCallbackTest {
             "https://a.example.test/e1",
             answer.mediaItems.single().localConfiguration?.uri.toString()
         )
+        assertEquals(ARTWORK, answer.mediaItems.single().mediaMetadata.artworkUri.toString())
         assertEquals(10.minutes.inWholeMilliseconds, answer.startPositionMs)
     }
 

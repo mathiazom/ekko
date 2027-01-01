@@ -10,6 +10,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import no.oterbust.ekko.data.LaneRepository
@@ -30,10 +32,12 @@ import no.oterbust.ekko.model.rewindFor
 class QueueSync(
     private val player: Player,
     private val lanes: LaneRepository,
+    /** The address of the shown photo; the lock screen and notification show it too. */
+    private val artwork: Flow<String?>,
     private val listening: ListeningRepository,
     private val clock: Clock,
     private val scope: CoroutineScope,
-    private val toMediaItem: (QueuedEpisode) -> MediaItem
+    private val toMediaItem: (QueuedEpisode, String?) -> MediaItem
 ) : Player.Listener {
     /** The queue the playlist was last made from. */
     private var appliedQueue: LaneQueue? = null
@@ -42,7 +46,13 @@ class QueueSync(
 
     fun start() {
         player.addListener(this)
-        following = scope.launch { lanes.queue.filterNotNull().collect(::apply) }
+        // The photo is part of each item, so a new one is applied like a new queue.
+        following = scope.launch {
+            combine(lanes.queue.filterNotNull(), artwork) { queue, artworkUrl ->
+                queue to artworkUrl
+            }
+                .collect { (queue, artworkUrl) -> apply(queue, artworkUrl) }
+        }
     }
 
     fun release() {
@@ -50,20 +60,20 @@ class QueueSync(
         player.removeListener(this)
     }
 
-    internal suspend fun apply(queue: LaneQueue) {
+    internal suspend fun apply(queue: LaneQueue, artworkUrl: String?) {
         // The player has moved on and the lane has not caught up: a newer queue is on its way.
         val sameCurrent = queue.current.id == appliedQueue?.current?.id
         if (sameCurrent && player.currentEpisodeId == queue.next?.episode?.id) return
 
-        showCurrent(queue.queuedCurrent)
-        showNext(queue.next)
+        showCurrent(queue.queuedCurrent, artworkUrl)
+        showNext(queue.next, artworkUrl)
         player.prepare()
         appliedQueue = queue
     }
 
     /** Loads another episode, or updates the details of the one playing without moving in it. */
-    private suspend fun showCurrent(queuedEpisode: QueuedEpisode) {
-        val mediaItem = toMediaItem(queuedEpisode)
+    private suspend fun showCurrent(queuedEpisode: QueuedEpisode, artworkUrl: String?) {
+        val mediaItem = toMediaItem(queuedEpisode, artworkUrl)
         if (player.currentEpisodeId != mediaItem.mediaId) {
             player.setMediaItem(mediaItem, startPositionMs(mediaItem.mediaId))
         } else if (player.currentMediaItem != mediaItem) {
@@ -72,10 +82,10 @@ class QueueSync(
     }
 
     /** Leaves nothing but [next] around the current item. */
-    private fun showNext(next: QueuedEpisode?) {
+    private fun showNext(next: QueuedEpisode?, artworkUrl: String?) {
         player.removeMediaItems(0, player.currentMediaItemIndex)
 
-        val wanted = next?.let(toMediaItem)
+        val wanted = next?.let { toMediaItem(it, artworkUrl) }
         val held = if (player.mediaItemCount > 1) player.getMediaItemAt(1) else null
         if (held != wanted) {
             player.replaceMediaItems(1, player.mediaItemCount, listOfNotNull(wanted))
