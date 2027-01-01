@@ -153,7 +153,8 @@ fun MainScreen(
                         modifier = Modifier.padding(
                             start = 20.dp,
                             end = 20.dp,
-                            top = if (isLow) 8.dp else 18.dp
+                            top = if (isLow) 8.dp else 18.dp,
+                            bottom = if (isLow) 0.dp else 20.dp
                         )
                     )
                 }

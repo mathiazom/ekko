@@ -51,6 +51,7 @@ import no.oterbust.ekko.model.weekdayText
 import no.oterbust.ekko.ui.theme.bodyInk
 
 private const val SUMMARY_MAX_LINES = 2
+private val moreButtonGap = 6.dp
 
 /** Date, number and the start of the description; a new episode fades in. */
 @Composable
@@ -89,15 +90,18 @@ fun EpisodeSummary(
                 if (isLow) MoreButton(R.string.main_more, onExpand, Modifier.padding(top = 4.dp))
             }
             if (!isLow) {
-                Text(
-                    text = shownEpisode.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = bodyInk,
-                    maxLines = SUMMARY_MAX_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
-                MoreButton(R.string.main_more, onExpand)
+                // An empty Text would still take up a line above "Les mer".
+                if (shownEpisode.description.isNotBlank()) {
+                    Text(
+                        text = shownEpisode.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = bodyInk,
+                        maxLines = SUMMARY_MAX_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                }
+                MoreButton(R.string.main_more, onExpand, Modifier.padding(top = moreButtonGap))
             }
         }
     }
@@ -166,16 +170,18 @@ fun ExpandedEpisode(
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
-            Text(
-                text = episode.description,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp,
-                    lineHeight = 23.sp
-                ),
-                color = bodyInk,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            MoreButton(R.string.main_less, onClose)
+            if (episode.description.isNotBlank()) {
+                Text(
+                    text = episode.description,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 23.sp
+                    ),
+                    color = bodyInk,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            MoreButton(R.string.main_less, onClose, Modifier.padding(top = moreButtonGap))
         }
     }
 }
