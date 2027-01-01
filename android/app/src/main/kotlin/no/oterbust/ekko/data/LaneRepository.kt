@@ -26,10 +26,12 @@ import no.oterbust.ekko.data.db.toStates
 import no.oterbust.ekko.model.DownloadGroups
 import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.Lane
+import no.oterbust.ekko.model.LaneDownloads
 import no.oterbust.ekko.model.LaneQueue
 import no.oterbust.ekko.model.QueuedEpisode
 import no.oterbust.ekko.model.TimelineEntry
 import no.oterbust.ekko.model.currentIn
+import no.oterbust.ekko.model.groupDownloads
 import no.oterbust.ekko.model.isDetourCandidate
 import no.oterbust.ekko.model.laneEpisodes
 import no.oterbust.ekko.model.laneToSwitchTo
@@ -255,15 +257,16 @@ class LaneRepository @Inject constructor(
             val now = clock.now()
             val timeline = episodes.timeline()
             val laneEntities = lanes.all()
+            val activeLane = laneEntities.activeLane()
             val addedIds = nextExtras(
                 count,
-                laneEntities.activeLane(),
+                activeLane,
                 laneEntities.toStates(),
                 timeline,
                 alreadyWanted = wantedIds(timeline, laneEntities, extraDownloads.all()).toSet(),
                 now
             )
-            extraDownloads.addAll(addedIds.map { ExtraDownloadEntity(it, now) })
+            extraDownloads.addAll(addedIds.map { ExtraDownloadEntity(it, now, activeLane) })
         }
     }
 
@@ -289,19 +292,18 @@ class LaneRepository @Inject constructor(
         val activeLane = laneEntities.activeLane()
         val laneStates = laneEntities.toStates()
         val extraIds = unheardExtras(extraEntities.map { it.toExtraDownload() }, timeline)
-        // An episode is shown once: in the first lane that keeps it, the active one first.
-        val shownIds = mutableSetOf<String>()
-        val laneGroups = Lane.entries
+        val keptByLane = Lane.entries
             .filter { it != Lane.DETOUR || activeLane == Lane.DETOUR }
-            .sortedByDescending { it == activeLane }
-            .associateWith { lane ->
-                laneEpisodes(lane, activeLane, laneStates, timeline, clock.now())
-                    .filter { shownIds.add(it) }
-                    .mapNotNull { episode(it) }
-            }
+            .associateWith { laneEpisodes(it, activeLane, laneStates, timeline, clock.now()) }
+        val extrasById = extraEntities.associate { it.episodeId to it.toExtraDownload() }
+        val grouped = groupDownloads(activeLane, keptByLane, extraIds.map(extrasById::getValue))
         return DownloadGroups(
-            lanes = laneGroups,
-            extras = extraIds.filter { it !in shownIds }.mapNotNull { episode(it) },
+            lanes = grouped.mapValues { (_, ids) ->
+                LaneDownloads(
+                    kept = ids.kept.mapNotNull { episode(it) },
+                    extras = ids.extras.mapNotNull { episode(it) }
+                )
+            },
             extraCount = extraIds.size,
             canAddExtras = nextExtras(
                 count = 1,

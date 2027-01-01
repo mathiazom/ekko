@@ -126,7 +126,8 @@ class DownloadRulesTest {
 }
 
 class ExtraDownloadRulesTest {
-    private fun extra(number: Int, daysAgo: Int = 0) = ExtraDownload("e$number", now - daysAgo.days)
+    private fun extra(number: Int, daysAgo: Int = 0) =
+        ExtraDownload("e$number", now - daysAgo.days, Lane.CHRONOLOGICAL)
 
     private fun next(
         count: Int,
@@ -238,5 +239,95 @@ class ExtraDownloadRulesTest {
         )
 
         assertEquals(ids(1, 2, 3, 4, 11, 12, 13, 14, 7), wanted)
+    }
+}
+
+class DownloadGroupRulesTest {
+    private fun extra(number: Int, lane: Lane) = ExtraDownload("e$number", now, lane)
+
+    private fun kept(vararg numbers: Int) = LaneDownloadIds(ids(*numbers), emptyList())
+
+    /** As a list, so that the order of the lanes counts. */
+    private fun groups(
+        activeLane: Lane,
+        keptByLane: Map<Lane, List<String>>,
+        vararg extras: ExtraDownload
+    ) = groupDownloads(activeLane, keptByLane, extras.toList()).toList()
+
+    @Test
+    fun `the active lane comes first, the others in their usual order`() {
+        val keptByLane = mapOf(
+            Lane.CHRONOLOGICAL to ids(1),
+            Lane.UNHEARD to ids(11),
+            Lane.DETOUR to ids(5)
+        )
+
+        assertEquals(
+            listOf(
+                Lane.DETOUR to kept(5),
+                Lane.CHRONOLOGICAL to kept(1),
+                Lane.UNHEARD to kept(11)
+            ),
+            groups(Lane.DETOUR, keptByLane)
+        )
+    }
+
+    @Test
+    fun `an episode two lanes keep is shown in the first`() {
+        val keptByLane = mapOf(Lane.CHRONOLOGICAL to ids(11, 12), Lane.UNHEARD to ids(12, 13))
+
+        assertEquals(
+            listOf(Lane.UNHEARD to kept(12, 13), Lane.CHRONOLOGICAL to kept(11)),
+            groups(Lane.UNHEARD, keptByLane)
+        )
+    }
+
+    @Test
+    fun `extras are listed in the lane they were asked from, in the order given`() {
+        val keptByLane = mapOf(Lane.CHRONOLOGICAL to ids(1), Lane.UNHEARD to ids(11))
+
+        assertEquals(
+            listOf(
+                Lane.CHRONOLOGICAL to LaneDownloadIds(ids(1), ids(2, 3)),
+                Lane.UNHEARD to LaneDownloadIds(ids(11), ids(12))
+            ),
+            groups(
+                Lane.CHRONOLOGICAL,
+                keptByLane,
+                extra(2, Lane.CHRONOLOGICAL),
+                extra(12, Lane.UNHEARD),
+                extra(3, Lane.CHRONOLOGICAL)
+            )
+        )
+    }
+
+    @Test
+    fun `an extra that any lane keeps is shown as kept`() {
+        val keptByLane = mapOf(Lane.CHRONOLOGICAL to ids(1), Lane.UNHEARD to ids(11))
+
+        assertEquals(
+            listOf(Lane.CHRONOLOGICAL to kept(1), Lane.UNHEARD to kept(11)),
+            groups(Lane.CHRONOLOGICAL, keptByLane, extra(11, Lane.CHRONOLOGICAL))
+        )
+    }
+
+    @Test
+    fun `a detour that was left still has its extras`() {
+        val keptByLane = mapOf(Lane.CHRONOLOGICAL to ids(1))
+
+        assertEquals(
+            listOf(
+                Lane.CHRONOLOGICAL to kept(1),
+                Lane.DETOUR to LaneDownloadIds(emptyList(), ids(5))
+            ),
+            groups(Lane.CHRONOLOGICAL, keptByLane, extra(5, Lane.DETOUR))
+        )
+    }
+
+    @Test
+    fun `a lane with nothing to show is left out`() {
+        val keptByLane = mapOf(Lane.CHRONOLOGICAL to ids(11), Lane.UNHEARD to ids(11))
+
+        assertEquals(listOf(Lane.CHRONOLOGICAL to kept(11)), groups(Lane.CHRONOLOGICAL, keptByLane))
     }
 }

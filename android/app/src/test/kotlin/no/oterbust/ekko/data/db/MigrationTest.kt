@@ -127,4 +127,20 @@ class MigrationTest {
         migrated.prepare("SELECT COUNT(*) FROM PhotoEntity").use { assertTrue(it.step()) }
         migrated.close()
     }
+
+    @Test
+    fun `migrating from 7 to 8 gives the extras there are the chronological lane`() = runBlocking {
+        helper.createDatabase(7).apply {
+            execSQL("INSERT INTO ExtraDownloadEntity (episodeId, addedAt) VALUES ('rr:e1', 1000)")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(8)
+
+        migrated.prepare("SELECT lane FROM ExtraDownloadEntity").use {
+            assertTrue(it.step())
+            assertEquals("CHRONOLOGICAL", it.getText(0))
+        }
+        migrated.close()
+    }
 }

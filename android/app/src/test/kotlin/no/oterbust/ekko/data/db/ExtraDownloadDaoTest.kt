@@ -8,6 +8,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import no.oterbust.ekko.model.Lane
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -34,11 +35,14 @@ class ExtraDownloadDaoTest {
     @After
     fun tearDown() = database.close()
 
+    private fun extra(episodeId: String, addedAt: Instant) =
+        ExtraDownloadEntity(episodeId, addedAt, Lane.CHRONOLOGICAL)
+
     private suspend fun stored() = extras.observeAll().first().toSet()
 
     @Test
     fun `what is added is stored`() = runBlocking {
-        val added = listOf(ExtraDownloadEntity("rr:e1", noon), ExtraDownloadEntity("rr:e2", noon))
+        val added = listOf(extra("rr:e1", noon), extra("rr:e2", noon))
 
         extras.addAll(added)
 
@@ -47,16 +51,16 @@ class ExtraDownloadDaoTest {
 
     @Test
     fun `asking again replaces when it was asked for`() = runBlocking {
-        extras.addAll(listOf(ExtraDownloadEntity("rr:e1", noon - 1.days)))
+        extras.addAll(listOf(extra("rr:e1", noon - 1.days)))
 
-        extras.addAll(listOf(ExtraDownloadEntity("rr:e1", noon)))
+        extras.addAll(listOf(extra("rr:e1", noon)))
 
-        assertEquals(setOf(ExtraDownloadEntity("rr:e1", noon)), stored())
+        assertEquals(setOf(extra("rr:e1", noon)), stored())
     }
 
     @Test
     fun `deleting removes them all`() = runBlocking {
-        extras.addAll(listOf(ExtraDownloadEntity("rr:e1", noon)))
+        extras.addAll(listOf(extra("rr:e1", noon)))
 
         extras.deleteAll()
 

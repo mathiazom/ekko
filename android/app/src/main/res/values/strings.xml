@@ -83,7 +83,7 @@
     </plurals>
     <string name="downloads_nothing_more">Det er ikke flere episoder å hente herfra.</string>
     <string name="downloads_remove_extras">Fjern ekstra</string>
-    <string name="downloads_extras">Ekstra</string>
+    <string name="downloads_extra_number">#%1$d · ekstra</string>
     <string name="downloads_failed_row">Feilet</string>
     <string name="lane_chronological">Kronologisk</string>
     <string name="lane_unheard">Uhørt</string>

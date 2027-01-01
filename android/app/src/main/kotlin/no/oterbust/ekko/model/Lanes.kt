@@ -49,12 +49,13 @@ val LaneQueue.queuedCurrent: QueuedEpisode get() = QueuedEpisode(lane, current)
 /** What the player should hold: the current episode, then the next one if there is one. */
 val LaneQueue.playlist: List<QueuedEpisode> get() = listOfNotNull(queuedCurrent, next)
 
-/** The wanted downloads by what keeps them. */
+/** What a lane has on the phone, or on the way: what it keeps, and what was asked for on top. */
+data class LaneDownloads(val kept: List<Episode>, val extras: List<Episode>)
+
+/** The wanted downloads by lane. */
 data class DownloadGroups(
-    /** The lanes in use, the active one first. */
-    val lanes: Map<Lane, List<Episode>>,
-    /** Extras that no lane keeps. */
-    val extras: List<Episode>,
+    /** The lanes with something to show, the active one first. */
+    val lanes: Map<Lane, LaneDownloads>,
     /** Every extra still to keep, also those a lane has reached. */
     val extraCount: Int,
     /** Whether the active lane has more ahead than what is wanted already. */

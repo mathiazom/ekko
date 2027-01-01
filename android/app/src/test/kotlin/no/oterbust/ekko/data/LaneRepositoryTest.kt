@@ -658,6 +658,19 @@ class LaneRepositoryTest {
     }
 
     @Test
+    fun `an extra remembers the lane it was asked from`() = runBlocking {
+        store(*(1..8).toList().toIntArray())
+        switchTo(Lane.UNHEARD)
+
+        addExtras(2)
+
+        assertEquals(
+            listOf(Lane.UNHEARD, Lane.UNHEARD),
+            database.extraDownloadDao().all().map { it.lane }
+        )
+    }
+
+    @Test
     fun `an extra heard since is no longer wanted`() = runBlocking {
         store(1, 2, 3, 4, 5, 6)
         heard(1, 2, 3, 4, 5, 6)
@@ -694,7 +707,7 @@ class LaneRepositoryTest {
     }
 
     @Test
-    fun `the download groups show each episode once, the extras by themselves`() = runBlocking {
+    fun `the download groups show each episode once, the extras in their lane`() = runBlocking {
         store(*(1..8).toList().toIntArray())
         heard(1, 2)
         addExtras(2)
@@ -703,12 +716,13 @@ class LaneRepositoryTest {
 
         assertEquals(
             mapOf(
-                Lane.CHRONOLOGICAL to episodeIds(1, 2, 3, 4),
-                Lane.UNHEARD to episodeIds(5, 6)
+                Lane.CHRONOLOGICAL to (episodeIds(1, 2, 3, 4) to episodeIds(7, 8)),
+                Lane.UNHEARD to (episodeIds(5, 6) to emptyList())
             ),
-            groups.lanes.mapValues { (_, episodes) -> episodes.map { it.id } }
+            groups.lanes.mapValues { (_, downloads) ->
+                downloads.kept.map { it.id } to downloads.extras.map { it.id }
+            }
         )
-        assertEquals(episodeIds(7, 8), groups.extras.map { it.id })
         assertEquals(2, groups.extraCount)
     }
 

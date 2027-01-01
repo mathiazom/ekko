@@ -88,6 +88,32 @@ fun nextExtras(
     .take(count)
     .toList()
 
+/** As [LaneDownloads], by episode id. */
+data class LaneDownloadIds(val kept: List<String>, val extras: List<String>)
+
+/**
+ * How the download center sorts the wanted episodes. DownloadGroupRulesTest spells out the rule.
+ *
+ * [keptByLane] holds the lanes in use, [extras] those still wanted, in playing order.
+ */
+fun groupDownloads(
+    activeLane: Lane,
+    keptByLane: Map<Lane, List<String>>,
+    extras: List<ExtraDownload>
+): Map<Lane, LaneDownloadIds> {
+    val shownIds = mutableSetOf<String>()
+    val shownKeptByLane = Lane.entries
+        .sortedByDescending { it == activeLane }
+        .associateWith { lane -> keptByLane[lane].orEmpty().filter { shownIds.add(it) } }
+    // Only after every lane has claimed what it keeps: an episode that is kept is not an extra.
+    val extraIdsByLane = extras
+         .filter { it.episodeId !in shownIds }
+        .groupBy({ it.lane }, { it.episodeId })
+    return shownKeptByLane
+        .mapValues { (lane, keptIds) -> LaneDownloadIds(keptIds, extraIdsByLane[lane].orEmpty()) }
+        .filterValues { it.kept.isNotEmpty() || it.extras.isNotEmpty() }
+}
+
 enum class DownloadStatus { DOWNLOADED, PENDING, FAILED }
 
 /** What to tell the listener about downloads; null is the normal state, with nothing shown. */

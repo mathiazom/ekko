@@ -43,6 +43,7 @@ import no.oterbust.ekko.model.DownloadStatus
 import no.oterbust.ekko.model.DownloadWarning
 import no.oterbust.ekko.model.Episode
 import no.oterbust.ekko.model.Lane
+import no.oterbust.ekko.model.LaneDownloads
 import no.oterbust.ekko.model.dateText
 import no.oterbust.ekko.model.fewLeftLimit
 import no.oterbust.ekko.playback.nameRes
@@ -78,37 +79,33 @@ fun DownloadsScreen(
                 item { OnPhoneCard(state) }
                 item { SectionTitle(stringResource(R.string.downloads_offline)) }
                 item { ExtrasCard(state.groups, onAddExtras, onRemoveExtras) }
-                state.groups.lanes.forEach { (lane, episodes) -> group(lane, episodes, state) }
-                group(lane = null, state.groups.extras, state)
+                state.groups.lanes.forEach { (lane, downloads) -> group(lane, downloads, state) }
             }
         }
     }
 }
 
-/** The episodes a lane keeps, or without a [lane] the extras no lane keeps. */
-private fun LazyListScope.group(lane: Lane?, episodes: List<Episode>, state: DownloadsUiState) {
-    if (episodes.isEmpty()) return
+private fun LazyListScope.group(lane: Lane, downloads: LaneDownloads, state: DownloadsUiState) {
     item { GroupTitle(lane) }
-    items(episodes, key = { it.id }) { EpisodeRow(it, state) }
+    items(downloads.kept, key = { it.id }) { EpisodeRow(it, state) }
+    items(downloads.extras, key = { it.id }) { EpisodeRow(it, state, extra = true) }
 }
 
 @Composable
-private fun GroupTitle(lane: Lane?) {
+private fun GroupTitle(lane: Lane) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(top = 22.dp, bottom = 4.dp)
     ) {
-        if (lane != null) {
-            Icon(
-                painterResource(lane.icon()),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp)
-            )
-        }
+        Icon(
+            painterResource(lane.icon()),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(14.dp)
+        )
         Text(
-            text = stringResource(lane?.nameRes() ?: R.string.downloads_extras),
+            text = stringResource(lane.nameRes()),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -282,7 +279,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun EpisodeRow(episode: Episode, state: DownloadsUiState) {
+private fun EpisodeRow(episode: Episode, state: DownloadsUiState, extra: Boolean = false) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -295,7 +292,11 @@ private fun EpisodeRow(episode: Episode, state: DownloadsUiState) {
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "#${episode.number}",
+                text = if (extra) {
+                    stringResource(R.string.downloads_extra_number, episode.number)
+                } else {
+                    "#${episode.number}"
+                },
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
