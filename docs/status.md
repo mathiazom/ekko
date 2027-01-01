@@ -3,8 +3,8 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** none. 11 (match the prototype) is done, the last one in `plan.md`. Slices 7
-  and 8 are deployed.
+- **Current slice:** none. 12 (back up now) is done, the last one in `plan.md`. Slices 7 and 8
+  are deployed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
@@ -20,36 +20,38 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   signing in to an empty app, and a hint with "Prøv nå" when backups stop succeeding. Slice 9:
   Navigation 3, the episode list, and the download center with extra episodes. Slice 10: sign-in and
   history dates at first launch, and our own screen transitions. Slice 11: the prototype's look on
-  every screen, two panes in landscape, and photos as artwork, also on the lock screen.
-- **Next:** release slice 11 (the latest tag is v0.9.0, which has only its first two steps) and
-  upload photos on the homelab. Then pick from "Later" in `plan.md`.
+  every screen, two panes in landscape, and photos as artwork, also on the lock screen. Slice 12: a
+  backup sheet behind a cloud icon in the episode list and the overdue pill, an upload skipped only
+  when the server confirms it has the data, and the token checked before backup and photos.
+- **Next:** push, and release slice 12 (the latest tag is v0.10.1). Upload photos on the homelab
+  if not done. Then pick from "Later" in `plan.md`.
 - **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed
   (Android 12+ may refuse the start from `PlatformScheduler`; `WorkManagerScheduler` is the
-  alternative);
-  downloaded files being deleted; position expiry; the sound of the fade and stop (the emulator
-  bridge can't record); flicking the custom timer wheel; a detour from a seeded episode (unit
-  tested); signing in over real HTTPS; a restore skipping the history step, and the marker fix in
-  `server.md` (restore is unit tested); the history dates surviving a killed process; a password
-  manager offering to save the login; the
-  rate limit behind the proxy; the launch refresh running beside the catalog fetch; backup and
-  restore on the phone against the homelab; the daily run firing by itself; an extra being
-  removed once heard (unit tested); photos from the homelab; the artwork after a headphone button
-  starts a killed app; the rewind notice, the download warning cards, the flash on the marker's
-  row and "Les mer" in landscape.
+  alternative); downloaded files being deleted; position expiry; the sound of the fade and stop (the
+  emulator bridge can't record); flicking the custom timer wheel; a detour from a seeded episode
+  (unit tested); signing in over real HTTPS; a restore skipping the history step, and the marker fix
+  in `server.md` (restore is unit tested); the history dates surviving a killed process; a password
+  manager offering to save the login; the rate limit behind the proxy; the launch refresh running
+  beside the catalog fetch; backup and restore on the phone against the homelab; the daily run
+  firing by itself; an extra being removed once heard (unit tested); photos from the homelab; the
+  backup sheet opened from the overdue pill, "aldri", and a retry while offline (on the emulator the
+  sheet was seen with a success, a retry, a failure and signed out); the artwork after a headphone
+  button starts a killed app; the rewind notice, the download warning cards, the flash on the
+  marker's row and "Les mer" in landscape.
 - **Loose ends:** if something other than the screen or a headphone button creates the playback
   service while the app is closed, `DownloadSync` may be refused a service start and crash (not
   reproduced); instrumented-test skeleton; the media session accepts any controller (the
-  `ExportedService` lint warning; `ControllerInfo.isTrusted()` would restrict it); rotation and
-  lock screen checked by hand only; CI caching speed not measured; no JDK download resolver
-  (add `foojay-resolver-convention` if a machine can't find JDK 25); the Papaya feed's secret
-  token has been seen in a Claude session transcript, rotate it if that matters; the date picker
-  follows the phone's language, while the rest of the app is Norwegian; a failed catalog refresh
-  logs nothing; the emulator once timed out on `10.0.2.2` (cause unknown, `adb reverse`
-  worked); playback errors are not shown (a broken episode just sits at
-  0:00), which matters more now that episodes run on unattended; a late 401 for an old token would
-  also clear a login made in the meantime (narrow, left as is); `BackupWorker` logs nothing when
-  it fails; the first backup after signing in can wait up to a day; a restore into an empty app
-  brings back listens and positions for episodes the feeds have since dropped, and a lane
-  pointing at one stays on "Henter episoder …" (seen with the sample catalog); wide photos lose
-  their sides in the artwork frame; `BackupScheduleTest`'s "a run is running, and then over" has
-  timed out once in a full run.
+  `ExportedService` lint warning; `ControllerInfo.isTrusted()` would restrict it); rotation and lock
+  screen checked by hand only; CI caching speed not measured; no JDK download resolver (add
+  `foojay-resolver-convention` if a machine can't find JDK 25); the Papaya feed's secret token has
+  been seen in a Claude session transcript, rotate it if that matters; the date picker follows the
+  phone's language, while the rest of the app is Norwegian; a failed catalog refresh logs nothing;
+  the emulator once timed out on `10.0.2.2` (cause unknown, `adb reverse` worked); playback errors
+  are not shown (a broken episode just sits at 0:00), which matters more now that episodes run on
+  unattended; a late 401 for an old token would also clear a login made in the meantime (narrow,
+  left as is); `BackupWorker` logs nothing when it fails; after the history step at first launch,
+  the first backup can wait up to a day (the run at sign-in finds nothing yet); two unused imports
+  got through `spotlessApply`; a restore into an empty app brings back listens and positions for
+  episodes the feeds have since dropped, and a lane pointing at one stays on "Henter episoder …"
+  (seen with the sample catalog); wide photos lose their sides in the artwork frame;
+  `BackupScheduleTest`'s "a run is running, and then over" has timed out once in a full run.

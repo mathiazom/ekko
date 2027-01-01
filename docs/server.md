@@ -53,11 +53,10 @@ mistake is fixed with a new migration.
 ## Auth
 
 Single user; sign-up closed; no third-party auth. The app pairs once: it sends the username and
-password, keeps only the token, and renews the token at every launch. The user is created in the
-dashboard, and only there can the account be changed or removed. Whether `/_/` is reachable from
-outside is up to the reverse proxy; blocking it is worth it on a public hostname. The access
-rules are spelled out in the tests (`server/internal/api`,
-`AuthRepositoryTest`).
+password, keeps only the token, and renews the token at every launch and backup. The user is
+created in the dashboard, and only there can the account be changed or removed. Whether `/_/` is
+reachable from outside is up to the reverse proxy; blocking it is worth it on a public hostname.
+The access rules are spelled out in the tests (`server/internal/api`, `AuthRepositoryTest`).
 
 ### The token is checked before the record API is used
 Backup and photos call `auth-refresh` first, and do nothing if that signed the app out.
@@ -120,12 +119,12 @@ Monday to Wednesday).
 ## Backup
 
 ### The app uploads snapshots; nothing is synced
-The app uploads its listens, positions, lanes and listening sessions as one JSON snapshot, daily
-or when asked to. It skips the upload only if nothing has changed and the server's newest record
-is still the one this phone uploaded, so a success means the server has the data. The server stores
-the snapshot in the `snapshots` collection, without looking inside, and keeps the newest 30. An app
-with no listening data restores the newest one as part of signing in. The user can add and read
-snapshots; only the dashboard can change or remove them.
+The app uploads its listens, positions, lanes and listening sessions as one JSON snapshot, daily, at
+sign-in or when asked to. It skips the upload only if nothing has changed and the server's newest
+record is still the one this phone uploaded, so a success means the server has the data. The server
+stores the snapshot in the `snapshots` collection, without looking inside, and keeps the newest 30.
+An app with no listening data restores the newest one as part of signing in. The user can add and
+read snapshots; only the dashboard can change or remove them.
 - **Why:** there is one phone, so the server only has to give the data back if that phone is lost
   or reinstalled. Restoring during sign-in, not in the background, means an app that is signed in
   has checked for a backup, so an empty one is never backed up in the real one's place.
@@ -136,8 +135,8 @@ snapshots; only the dashboard can change or remove them.
 - **Revisit if:** a second device is wanted.
 
 ### The daily run and the button share one unique work
-The periodic work only asks for a run, keeping one that is not over; the button replaces it. So one
-`WorkInfo` says whether a backup is running, waiting, to be retried or given up on.
+The periodic work only asks for a run, keeping one that is not over; the button and sign-in replace
+it. So one `WorkInfo` says whether a backup is running, waiting, to be retried or given up on.
 - **Why:** a periodic work that fails goes back to waiting for its next period, and one that is
   retrying goes on after the button has succeeded.
 - **Rejected:** watching both and storing the last failure ourselves — a second truth beside
@@ -146,7 +145,7 @@ The periodic work only asks for a run, keeping one that is not over; the button 
 ### Fixing a wrong marker
 The app asks for the marker only at first launch, so it is changed through a backup:
 
-1. Clear the app's data on the phone. Anything not yet backed up is lost, as are the downloads.
+1. Back up from the episode list, then clear the app's data on the phone. The downloads are lost.
 2. In the dashboard, edit the newest record in `snapshots`: in `data`, remove the entry in `lanes`
    whose `lane` is `CHRONOLOGICAL`.
 3. Sign in on the phone. The rest is restored, and the history step shows. Its dates replace the
