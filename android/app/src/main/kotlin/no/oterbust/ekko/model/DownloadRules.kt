@@ -107,7 +107,7 @@ fun groupDownloads(
         .associateWith { lane -> keptByLane[lane].orEmpty().filter { shownIds.add(it) } }
     // Only after every lane has claimed what it keeps: an episode that is kept is not an extra.
     val extraIdsByLane = extras
-         .filter { it.episodeId !in shownIds }
+        .filter { it.episodeId !in shownIds }
         .groupBy({ it.lane }, { it.episodeId })
     return shownKeptByLane
         .mapValues { (lane, keptIds) -> LaneDownloadIds(keptIds, extraIdsByLane[lane].orEmpty()) }
