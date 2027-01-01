@@ -278,7 +278,8 @@ extensions = ["anthropic.claude-code"]
 # installed once per fresh box by the script below.
 [box]
 # golang-go only bootstraps: go.mod asks for a newer Go and the go command fetches it.
-packages = ["openjdk-25-jdk-headless", "unzip", "golang-go", "just"]
+# python3 is for the agent's one-off edit scripts; nothing in the repo needs it.
+packages = ["openjdk-25-jdk-headless", "unzip", "golang-go", "just", "python3"]
 env = { ANDROID_HOME = "/opt/android-sdk" }
 
 [[box.tools]]
