@@ -3,8 +3,8 @@
 Where we are, so a new session can pick up straight away. Updated with `/status` and
 `/slice-end`. Keep it short; replace, don't append.
 
-- **Current slice:** none. 12 (back up now) is done, the last one in `plan.md`. Slices 7 and 8
-  are deployed.
+- **Current slice:** none. Next is 13 (persistent player) in `plan.md`, not started. Slice 12 is
+  released (v0.11.0). Slices 7 and 8 are deployed.
 - **Done:** design and prototype; docs and working agreement. Slice 0: Android project,
   tooling, CI, emulator bridge. Slice 1: Media3 player in a `MediaSessionService`, a
   controller in the app, ±30 s on previous/next and in the notification. Slice 2: the Go
@@ -23,8 +23,7 @@ Where we are, so a new session can pick up straight away. Updated with `/status`
   every screen, two panes in landscape, and photos as artwork, also on the lock screen. Slice 12: a
   backup sheet behind a cloud icon in the episode list and the overdue pill, an upload skipped only
   when the server confirms it has the data, and the token checked before backup and photos.
-- **Next:** push, and release slice 12 (the latest tag is v0.10.1). Upload photos on the homelab
-  if not done. Then pick from "Later" in `plan.md`.
+- **Next:** start slice 13 with its design note. Upload photos on the homelab if not done.
 - **Not yet seen on a device:** downloads resuming after wifi returns while the app is closed
   (Android 12+ may refuse the start from `PlatformScheduler`; `WorkManagerScheduler` is the
   alternative); downloaded files being deleted; position expiry; the sound of the fade and stop (the

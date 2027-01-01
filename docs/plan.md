@@ -96,6 +96,22 @@ success, the run state and the button.
 - **Learn:** reading WorkManager's state, including when the next attempt is; asking PocketBase
   for only the fields you need.
 
+## 13. Persistent player
+A slim player at the bottom of the episode list, the download center and later browsing screens,
+so that pausing and seeing what's playing don't mean going back.
+- Small photo, date, `#number · lane`, play/pause and a thin progress line. Tapping it goes to the
+  main screen. It stays put while screens change above it.
+- Not on the main screen, sign-in or the first-launch screens; hidden while nothing is loaded.
+- Tapping an episode in the list still goes to the main screen.
+- **Not included:** ±30 s, lane control or sleep timer in the bar; a player that drags up into the
+  main screen.
+- Starts with a design note: where the bar lives relative to `NavDisplay`, and which state it
+  reads.
+- Mostly Claude (UI); the developer reviews the structure. The prototype has no such bar: add it
+  there or record it in `ux.md`.
+- **Check:** the list's height in landscape; that the bar doesn't read as a bottom sheet
+  (`ux.md`, *The playback panel has the page's background*).
+
 ## Later
 Open questions in `product.md`; adaptive app icon; accessibility; startup performance.
 
