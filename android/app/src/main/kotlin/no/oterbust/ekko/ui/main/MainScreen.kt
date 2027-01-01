@@ -35,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,12 +49,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass
 import kotlin.time.Duration
 import no.oterbust.ekko.R
 import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.SleepSetting
 import no.oterbust.ekko.playback.Rewind
+import no.oterbust.ekko.ui.isLowWindow
 
 private val maxArtworkHeight = 376.dp
 
@@ -86,8 +85,7 @@ fun MainScreen(
     downloadWarning: @Composable () -> Unit = {},
     debugActions: (@Composable () -> Unit)? = null
 ) {
-    val isLow = !currentWindowAdaptiveInfo().windowSizeClass
-        .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+    val isLow = isLowWindow()
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = isExpanded) { isExpanded = false }
 

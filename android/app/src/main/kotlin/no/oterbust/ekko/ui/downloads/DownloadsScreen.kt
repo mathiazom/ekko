@@ -2,6 +2,8 @@ package no.oterbust.ekko.ui.downloads
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,12 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,24 +28,33 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
 import no.oterbust.ekko.R
 import no.oterbust.ekko.model.DownloadGroups
 import no.oterbust.ekko.model.DownloadStatus
 import no.oterbust.ekko.model.DownloadWarning
 import no.oterbust.ekko.model.Episode
+import no.oterbust.ekko.model.Lane
 import no.oterbust.ekko.model.dateText
 import no.oterbust.ekko.model.fewLeftLimit
 import no.oterbust.ekko.playback.nameRes
+import no.oterbust.ekko.ui.PageHeader
+import no.oterbust.ekko.ui.main.icon
 import no.oterbust.ekko.ui.theme.WarningColors
 import no.oterbust.ekko.ui.theme.amberColors
 import no.oterbust.ekko.ui.theme.redColors
 
 private val extraSteps = listOf(5, 10, 20)
+private val cardShape = RoundedCornerShape(20.dp)
+private val norwegian = Locale.forLanguageTag("nb-NO")
 
 /** What is on the phone, and fetching more before a trip (docs/product.md#downloads). */
 @Composable
@@ -60,44 +69,51 @@ fun DownloadsScreen(
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.safeDrawingPadding()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painterResource(R.drawable.ic_back),
-                        contentDescription = stringResource(R.string.list_back)
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.downloads_title),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
+            PageHeader(stringResource(R.string.downloads_title), onBack)
             if (state == null) return@Column
             LazyColumn(
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp)
             ) {
                 item { WarningCard(state, onDownloadOverMobileData, onRetry) }
                 item { OnPhoneCard(state) }
                 item { SectionTitle(stringResource(R.string.downloads_offline)) }
                 item { ExtrasCard(state.groups, onAddExtras, onRemoveExtras) }
-                state.groups.lanes.forEach { (lane, episodes) ->
-                    group(lane.nameRes(), episodes, state)
-                }
-                group(R.string.downloads_extras, state.groups.extras, state)
+                state.groups.lanes.forEach { (lane, episodes) -> group(lane, episodes, state) }
+                group(lane = null, state.groups.extras, state)
             }
         }
     }
 }
 
-private fun LazyListScope.group(titleRes: Int, episodes: List<Episode>, state: DownloadsUiState) {
+/** The episodes a lane keeps, or without a [lane] the extras no lane keeps. */
+private fun LazyListScope.group(lane: Lane?, episodes: List<Episode>, state: DownloadsUiState) {
     if (episodes.isEmpty()) return
-    item { SectionTitle(stringResource(titleRes)) }
+    item { GroupTitle(lane) }
     items(episodes, key = { it.id }) { EpisodeRow(it, state) }
+}
+
+@Composable
+private fun GroupTitle(lane: Lane?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(top = 22.dp, bottom = 4.dp)
+    ) {
+        if (lane != null) {
+            Icon(
+                painterResource(lane.icon()),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+        Text(
+            text = stringResource(lane?.nameRes() ?: R.string.downloads_extras),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 /** Why something is not on the phone, if there is anything to say. */
@@ -135,6 +151,37 @@ private fun WarningCard(
 }
 
 @Composable
+private fun DownloadCard(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(color = color, shape = cardShape, modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), content = content)
+    }
+}
+
+@Composable
+private fun CardTitle(text: String, color: Color = MaterialTheme.colorScheme.onSurface) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = color
+    )
+}
+
+@Composable
+private fun CardText(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+        color = color,
+        modifier = Modifier.padding(top = 4.dp)
+    )
+}
+
+@Composable
 private fun MessageCard(
     title: String,
     text: String,
@@ -142,22 +189,26 @@ private fun MessageCard(
     onAction: () -> Unit,
     colors: WarningColors? = null
 ) {
-    Card(
-        colors = colors?.let { CardDefaults.cardColors(containerColor = it.container) }
-            ?: CardDefaults.cardColors(),
-        modifier = Modifier.fillMaxWidth()
+    DownloadCard(
+        color = colors?.container ?: MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.padding(bottom = 10.dp)
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp)
+        val titleColor = colors?.content ?: MaterialTheme.colorScheme.onSurface
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors?.content ?: MaterialTheme.colorScheme.onSurface
+            Icon(
+                painterResource(R.drawable.ic_download),
+                contentDescription = null,
+                tint = titleColor,
+                modifier = Modifier.size(18.dp)
             )
-            Text(text = text, style = MaterialTheme.typography.bodyMedium)
-            FilledTonalButton(onClick = onAction) { Text(action) }
+            CardTitle(title, titleColor)
+        }
+        CardText(text)
+        FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 10.dp)) {
+            Text(action)
         }
     }
 }
@@ -170,21 +221,17 @@ private fun OnPhoneCard(state: DownloadsUiState) {
         LocalContext.current,
         downloaded.sumOf { it.bytes }
     )
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "${downloaded.size}", style = MaterialTheme.typography.displaySmall)
-            Text(
-                text = pluralStringResource(R.plurals.downloads_on_phone, downloaded.size, size),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    DownloadCard {
+        Text(
+            text = String.format(norwegian, "%d", downloaded.size),
+            style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp)
+        )
+        CardText(pluralStringResource(R.plurals.downloads_on_phone, downloaded.size, size))
+        if (pending > 0 && !state.waitingForWifi) {
+            CardText(
+                stringResource(R.string.downloads_fetching, pending),
+                color = MaterialTheme.colorScheme.primary
             )
-            if (pending > 0 && !state.waitingForWifi) {
-                Text(
-                    text = stringResource(R.string.downloads_fetching, pending),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
         }
     }
 }
@@ -192,54 +239,45 @@ private fun OnPhoneCard(state: DownloadsUiState) {
 @Composable
 private fun ExtrasCard(groups: DownloadGroups, onAdd: (Int) -> Unit, onRemove: () -> Unit) {
     val extraCount = groups.extraCount
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.downloads_more),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = if (extraCount == 0) {
-                    stringResource(R.string.downloads_more_text)
-                } else {
-                    pluralStringResource(R.plurals.downloads_extra_count, extraCount, extraCount)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                extraSteps.forEach { step ->
-                    Button(onClick = {
-                        onAdd(step)
-                    }, enabled = groups.canAddExtras) { Text("+$step") }
-                }
+    DownloadCard {
+        CardTitle(stringResource(R.string.downloads_more))
+        CardText(
+            if (extraCount == 0) {
+                stringResource(R.string.downloads_more_text)
+            } else {
+                pluralStringResource(R.plurals.downloads_extra_count, extraCount, extraCount)
             }
-            if (!groups.canAddExtras) {
-                Text(
-                    text = stringResource(R.string.downloads_nothing_more),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 10.dp)
+        ) {
+            extraSteps.forEach { step ->
+                FilledTonalButton(onClick = { onAdd(step) }, enabled = groups.canAddExtras) {
+                    Text("+$step")
+                }
             }
             if (extraCount > 0) {
                 TextButton(onClick = onRemove) {
-                    Text(stringResource(R.string.downloads_remove_extras))
+                    Text(
+                        text = stringResource(R.string.downloads_remove_extras),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
+        if (!groups.canAddExtras) CardText(stringResource(R.string.downloads_nothing_more))
     }
 }
 
 @Composable
 private fun SectionTitle(text: String) {
     Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
+        text = text.uppercase(norwegian),
+        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.7.sp),
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 12.dp)
+        modifier = Modifier.padding(top = 22.dp, bottom = 8.dp)
     )
 }
 
@@ -247,14 +285,18 @@ private fun SectionTitle(text: String) {
 private fun EpisodeRow(episode: Episode, state: DownloadsUiState) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 8.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = episode.airDate.dateText(), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = episode.airDate.dateText(),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                fontWeight = FontWeight.SemiBold
+            )
             Text(
                 text = "#${episode.number}",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -262,6 +304,7 @@ private fun EpisodeRow(episode: Episode, state: DownloadsUiState) {
             DownloadStatus.DOWNLOADED -> Icon(
                 painterResource(R.drawable.ic_downloaded),
                 contentDescription = stringResource(R.string.list_downloaded),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
 
@@ -277,4 +320,5 @@ private fun EpisodeRow(episode: Episode, state: DownloadsUiState) {
             )
         }
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
 }
