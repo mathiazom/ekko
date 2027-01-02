@@ -51,6 +51,8 @@
     <string name="main_position_value">%1$s av %2$s</string>
     <string name="era_rr">RR</string>
     <string name="era_papaya">Papaya</string>
+    <string name="player_bar_meta">#%1$d · %2$s</string>
+    <string name="player_bar_open">Vis avspilleren</string>
     <string name="playback_skip_back">30 sekunder tilbake</string>
     <string name="playback_skip_forward">30 sekunder frem</string>
     <string name="download_channel_name">Nedlastinger</string>

@@ -41,6 +41,8 @@ import no.oterbust.ekko.playback.PlaybackUiState
 import no.oterbust.ekko.playback.Rewind
 import no.oterbust.ekko.playback.RewindNotice
 import no.oterbust.ekko.playback.SleepTimer
+import no.oterbust.ekko.ui.playerbar.PlayerBarState
+import no.oterbust.ekko.ui.playerbar.playerBarState
 
 private val positionPollInterval = 500.milliseconds
 private const val SUBSCRIPTION_GRACE_MS = 5_000L
@@ -134,6 +136,14 @@ class MainViewModel @Inject constructor(
     )
 
     val rewind: StateFlow<Rewind?> = rewindNotice.rewind
+
+    /** For the screens behind the main one, which have no ViewModel of their own for this. */
+    val playerBar: StateFlow<PlayerBarState?> =
+        combine(queue, playback.state, photos.artwork, ::playerBarState).stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(SUBSCRIPTION_GRACE_MS),
+            null
+        )
 
     init {
         // Connecting starts the service, which loads the active lane into the player.

@@ -117,6 +117,15 @@ shade.
   content library.
 - **Revisit if:** the card is missed, or something else (a car, a watch) needs to browse episodes.
 
+### The player bar is a scene decorator
+`PlayerBarSceneDecoratorStrategy` puts the bar under the scenes of entries marked `withPlayerBar`,
+as a shared element. It follows Navigation 3's recipe for navigation bars, without the movable
+content and size cache.
+- **Why:** those keep state inside a bar alive between scenes, and ours has none.
+- **Rejected:** one bar over `NavDisplay` — covers the main screen during the back gesture, and
+  every screen has to make room for it. A bar in each screen — slides away with it.
+- **Revisit if:** the bar gets state of its own, or it flickers between screens.
+
 ## Downloads
 
 ### Media3 downloads, with its index as the source of truth

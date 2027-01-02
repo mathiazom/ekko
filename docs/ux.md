@@ -32,6 +32,13 @@ button is smaller. The episode list puts its filters and month navigation beside
 ## The playback panel has the page's background
 - **Why:** a separate surface with a top border read as a bottom sheet hiding more below.
 
+## The screens behind the main one have a player bar
+A slim bar under the episode list and the download center, not in the prototype. It is flat, with
+the progress line as its top edge, and tapping it goes to the main screen.
+- **Why:** pausing, or seeing what is playing, shouldn't mean going back. Rounded corners or a
+  shadow would make it read as a sheet to pull up.
+- **Rejected:** ±30 s, lane control or sleep timer in it; a bar that drags up into the main screen.
+
 ## Screen transitions follow Google, not the prototype
 Forward and back use Material 3's horizontal shared axis. The back gesture previews the same
 slide in reverse, with the fade through from Android's predictive back design guidance.
