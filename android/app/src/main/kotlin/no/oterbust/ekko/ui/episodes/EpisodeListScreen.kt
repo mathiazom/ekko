@@ -387,13 +387,18 @@ private fun EpisodeRow(
         flash.animateTo(0f, tween(FLASH_FADE_MS))
         onFlashed()
     }
-    Column(modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 20.dp)) {
+    // The flash and the touch highlight cover the same area: both come before the padding.
+    Column(
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .background(colors.primaryContainer.copy(alpha = flash.value))
+            .padding(horizontal = 20.dp)
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.primaryContainer.copy(alpha = flash.value))
                 .heightIn(min = 58.dp)
                 .padding(vertical = 8.dp)
         ) {
