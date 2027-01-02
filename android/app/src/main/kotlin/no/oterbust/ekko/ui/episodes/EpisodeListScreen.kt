@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -151,7 +152,7 @@ private fun Episodes(
             unheardCount = state.episodes.count { it.listenCount == 0 },
             onFilter = { unheardOnly = it }
         )
-        MonthNavigation(list, listState, marker)
+        MonthNavigation(list, listState, marker, isPlaced = placedFilter != null)
     }
     val episodes: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier = modifier) {
@@ -184,6 +185,7 @@ private fun Episodes(
                     markerIndex = markerIndex,
                     listState = listState,
                     alpha = alpha,
+                    isPlaced = placedFilter == unheardOnly,
                     onJump = { flashedId = marker.id },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
                 )
@@ -247,7 +249,13 @@ private fun Filters(unheardOnly: Boolean, unheardCount: Int, onFilter: (Boolean)
 
 /** A row of years and one of months, which follow the list and move it. */
 @Composable
-private fun MonthNavigation(list: ListEntries, listState: LazyListState, marker: EpisodeListItem?) {
+private fun MonthNavigation(
+    list: ListEntries,
+    listState: LazyListState,
+    marker: EpisodeListItem?,
+    /** Whether the list has been scrolled to where it opens. */
+    isPlaced: Boolean
+) {
     val shownMonth by remember(list) {
         derivedStateOf { list.entries.getOrNull(listState.firstVisibleItemIndex)?.month }
     }
@@ -258,45 +266,51 @@ private fun MonthNavigation(list: ListEntries, listState: LazyListState, marker:
         if (index != null) scope.launch { listState.scrollToItem(index) }
     }
 
-    val yearState = rememberLazyListState()
-    LaunchedEffect(month.year) {
-        yearState.animateScrollToItem((list.years.indexOf(month.year) - 2).coerceAtLeast(0))
-    }
-    LazyRow(
-        state = yearState,
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
-    ) {
-        items(list.years) { year ->
-            NavButton(
-                text = year.toString(),
-                isSelected = year == month.year,
-                hasMarker = year == markerMonth?.year,
-                onClick = { scrollTo(list.indexOfYear(year)) }
-            )
-        }
-    }
+    // Until the list is placed the month is the top one, so the rows only take up their space.
+    // The key makes their scroll states anew then, to start where they belong without a glide.
+    key(isPlaced) {
+        Column(modifier = Modifier.alpha(if (isPlaced) 1f else 0f)) {
+            val firstYearIndex = (list.years.indexOf(month.year) - 2).coerceAtLeast(0)
+            val yearState = rememberLazyListState(firstYearIndex)
+            LaunchedEffect(yearState, month.year) { yearState.animateScrollToItem(firstYearIndex) }
+            LazyRow(
+                state = yearState,
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+            ) {
+                items(list.years) { year ->
+                    NavButton(
+                        text = year.toString(),
+                        isSelected = year == month.year,
+                        hasMarker = year == markerMonth?.year,
+                        onClick = { scrollTo(list.indexOfYear(year)) }
+                    )
+                }
+            }
 
-    val monthState = rememberLazyListState()
-    LaunchedEffect(month.month) {
-        monthState.animateScrollToItem((month.monthValue - 3).coerceAtLeast(0))
-    }
-    LazyRow(
-        state = monthState,
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-    ) {
-        items(Month.entries) { otherMonth ->
-            val index = list.indexOf(month.withMonth(otherMonth.value))
-            NavButton(
-                text = otherMonth.shortText(),
-                isSelected = otherMonth == month.month,
-                isEnabled = index != null,
-                hasMarker = month.withMonth(otherMonth.value) == markerMonth,
-                onClick = { scrollTo(index) }
-            )
+            val firstMonthIndex = (month.monthValue - 3).coerceAtLeast(0)
+            val monthState = rememberLazyListState(firstMonthIndex)
+            LaunchedEffect(monthState, month.month) {
+                monthState.animateScrollToItem(firstMonthIndex)
+            }
+            LazyRow(
+                state = monthState,
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            ) {
+                items(Month.entries) { otherMonth ->
+                    val index = list.indexOf(month.withMonth(otherMonth.value))
+                    NavButton(
+                        text = otherMonth.shortText(),
+                        isSelected = otherMonth == month.month,
+                        isEnabled = index != null,
+                        hasMarker = month.withMonth(otherMonth.value) == markerMonth,
+                        onClick = { scrollTo(index) }
+                    )
+                }
+            }
         }
     }
 }
@@ -435,11 +449,17 @@ private fun JumpToMarker(
     markerIndex: Int,
     listState: LazyListState,
     alpha: Animatable<Float, *>,
+    /** Whether the list has been scrolled to where it opens. */
+    isPlaced: Boolean,
     onJump: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isMarkerVisible by remember(markerIndex) {
-        derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.index == markerIndex } }
+    // False also before the first layout, when no row is visible yet.
+    val isMarkerOffScreen by remember(markerIndex) {
+        derivedStateOf {
+            val visibleRows = listState.layoutInfo.visibleItemsInfo
+            visibleRows.isNotEmpty() && visibleRows.none { it.index == markerIndex }
+        }
     }
     val isAbove by remember(markerIndex) {
         derivedStateOf { markerIndex < listState.firstVisibleItemIndex }
@@ -450,7 +470,7 @@ private fun JumpToMarker(
     val description = stringResource(R.string.list_jump, marker.airDate.dateText())
 
     AnimatedVisibility(
-        visible = !isMarkerVisible,
+        visible = isPlaced && isMarkerOffScreen,
         enter = fadeIn() + slideInVertically { it / 4 },
         exit = fadeOut() + slideOutVertically { it / 4 },
         modifier = modifier
